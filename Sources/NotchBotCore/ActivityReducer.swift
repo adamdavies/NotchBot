@@ -48,6 +48,7 @@ public struct SessionActivity: Equatable, Identifiable, Sendable {
     /// Set once the current cycle has been handed to the session timeline, so a later
     /// acknowledgement, clear, or repeated completion attention cannot record it twice.
     public var isCycleArchived: Bool
+    public var isCompletion = false
     /// The cumulative provider cost at the moment this cycle started. The cycle's own cost is the
     /// delta from here, so a session's second run is not charged for its first.
     public var cycleCostBaseline: Double?
@@ -166,6 +167,11 @@ public struct ActivityReducer: Sendable {
             return currentChange()
         }
         let previousSession = sessions[key]
+        if event.isCompletionAttention, event.request == nil, event.permission == nil, previousSession?.isCompletion == true,
+           previousSession?.state == .idle {
+            trimEventHistory()
+            return currentChange()
+        }
         if let request = event.request, request.state == .opened,
            previousSession?.pendingRequests.contains(where: { $0.id == request.id && $0.kind == request.kind }) != true,
            totalPendingRequestCount >= Self.maximumSessions {
@@ -371,6 +377,7 @@ public struct ActivityReducer: Sendable {
                     ?? pendingMetadata[key]?.contextUsedPercentage,
                 cycleStartedAt: cycleStartedAt,
                 isCycleArchived: isCycleArchived,
+                isCompletion: event.isCompletionAttention && !hasPendingRequests && legacyPermission == nil,
                 cycleCostBaseline: cycleCostBaseline,
                 hasCycleCost: hasCycleCost
             )
@@ -391,7 +398,7 @@ public struct ActivityReducer: Sendable {
         return ActivityChange(
             state: current?.state ?? .idle,
             primarySession: current,
-            shouldNotify: event.kind == .attention
+            shouldNotify: event.kind == .attention && sessions[key]?.state == .attention
                 && (isNewRequest || isNewLegacyPermission || event.request == nil && !wasAttention),
             completedSessions: completedSessions
         )
@@ -510,10 +517,26 @@ public struct ActivityReducer: Sendable {
         return currentChange()
     }
 
+    public func nextAlertRequest(in session: SessionActivity) -> AgentPendingRequest? {
+        session.pendingRequests.first {
+            !acknowledgedRequests.contains(Self.requestKey(
+                source: session.source, sessionID: session.sessionID, request: $0
+            ))
+        }
+    }
+
     @discardableResult
-    public mutating func acknowledgeAttention(source: AgentSource, sessionID: String) -> ActivityChange {
+    public mutating func acknowledgeAttention(
+        source: AgentSource, sessionID: String, only request: AgentPendingRequest? = nil
+    ) -> ActivityChange {
         let key = Self.key(source: source, sessionID: sessionID)
         guard let session = sessions[key], session.state == .attention else {
+            return currentChange()
+        }
+        if let request {
+            guard session.pendingRequests.contains(request) else { return currentChange() }
+            acknowledgedRequests.insert(Self.requestKey(source: source, sessionID: sessionID, request: request))
+            applyRequestOverlay(to: key)
             return currentChange()
         }
         for request in session.pendingRequests {

@@ -1,4 +1,5 @@
 import Foundation
+import SwiftUI
 import NotchBotCore
 import Testing
 @testable import NotchBot
@@ -45,6 +46,142 @@ private actor ControlledSleeper {
         continuations.removeFirst().resume()
         return true
     }
+}
+
+@Test @MainActor func activityPanelFitsWrappedRequestsAndCapsLongQueues() async throws {
+    _ = NSApplication.shared
+    let fixture = try makeModelFixture()
+    defer { fixture.cleanup() }
+    let window = NSPanel(contentRect: NSRect(x: 0, y: 0, width: 426, height: 217),
+                         styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
+    let navigation = PanelNavigationModel()
+    let host = NSHostingView(rootView: ActivityPanel(
+        model: fixture.model, appearance: AppearanceModel(defaults: fixture.defaults),
+        navigation: navigation, maximumHeight: 480
+    ) { height in
+        window.setContentSize(NSSize(width: 426, height: height))
+    })
+    defer { window.contentView = nil }
+    host.sizingOptions = []
+    window.contentView = host
+    func measure() async -> CGFloat {
+        for _ in 0..<4 {
+            host.layoutSubtreeIfNeeded()
+            await Task.yield()
+        }
+        return window.frame.height
+    }
+    let empty = await measure()
+    #expect(empty > 150 && empty < 240)
+    for i in 0..<4 {
+        fixture.model.receive(AgentEvent(
+            source: .opencode, kind: .attention, sessionID: "test-\(i)", timestamp: fixture.clock.now,
+            reason: "OpenCode needs permission",
+            permission: AgentPermissionRequest(responseToken: String(repeating: "\(i)", count: 32),
+                                                summary: "Swift test", context: String(repeating: "example ", count: 28),
+                                                canAlwaysAllow: true)
+        ))
+        if i == 0 {
+            let single = await measure()
+            #expect(single > empty + 60 && single < 480)
+        }
+    }
+    #expect(await measure() == 480)
+    navigation.select(.today)
+    #expect(await measure() < 240)
+}
+
+@Test @MainActor func alertTimeoutQuietsDoneAndAttentionWithoutAnsweringRequests() async throws {
+    let fixture = try makeModelFixture(sleep: { duration in
+        #expect(duration == 10_000_000_000)
+    })
+    defer { fixture.cleanup() }
+    let model = fixture.model
+    let appearance = AppearanceModel(defaults: fixture.defaults)
+    #expect(appearance.alertTimeout == .ten)
+    model.receive(completionEvent("done", at: fixture.clock.now))
+    let done = try #require(model.presentedAlert)
+    await model.acknowledgeAfterTimeout(done, timeout: appearance.alertTimeout)
+    #expect(model.robotState == .idle)
+    #expect(model.completedSessionsToday.count == 1)
+
+    model.receive(AgentEvent(source: .opencode, kind: .attention, sessionID: "ask",
+                             timestamp: fixture.clock.now, reason: "OpenCode has a question",
+                             request: AgentRequestUpdate(id: "q", kind: .question, state: .opened)))
+    let question = try #require(model.presentedAlert)
+    appearance.alertTimeout = .never
+    let restored = AppearanceModel(defaults: fixture.defaults)
+    #expect(restored.alertTimeout == .never)
+    await model.acknowledgeAfterTimeout(question, timeout: restored.alertTimeout)
+    await model.acknowledgeAfterTimeout(done, timeout: .ten)
+    #expect(model.presentedAlert == question)
+    await model.acknowledgeAfterTimeout(question, timeout: .ten)
+    #expect(model.robotState == .idle)
+    #expect(model.activeSessions.first { $0.sessionID == "ask" }?.pendingRequestCount == 1)
+}
+
+@Test @MainActor func hoverAcknowledgesOnlyOneAlertAcrossDisplays() throws {
+    let fixture = try makeModelFixture()
+    defer { fixture.cleanup() }
+    let model = fixture.model
+    for id in ["a", "b"] {
+        model.receive(AgentEvent(
+            source: .opencode, kind: .attention, sessionID: "permissions", timestamp: fixture.clock.now,
+            reason: "OpenCode needs permission",
+            permission: AgentPermissionRequest(responseToken: String(repeating: id, count: 32),
+                                               summary: "Swift test", canAlwaysAllow: false),
+            request: AgentRequestUpdate(id: id, kind: .permission, state: .opened)
+        ))
+        fixture.clock.now.addTimeInterval(1)
+    }
+    let first = try #require(model.presentedAlert)
+    let main = IslandState()
+    let external = IslandState()
+    main.notify(model)
+    external.notify(model)
+    #expect(main.playback?.action == "Wave")
+    main.hover(true, model: model)
+    #expect(main.playback?.action == "Hover")
+    #expect(!main.expanded)
+    external.reconcile(model.presentedAlert)
+    #expect(external.playback == nil)
+    main.open(model: model)
+    #expect(main.playback == nil)
+    model.acknowledgePresented(first)
+    #expect(model.presentedAlert?.request?.id == "b")
+    #expect(model.primarySession?.pendingRequestCount == 2)
+    #expect(model.primarySession?.permission == first.request?.permission)
+    model.acknowledgePresented(model.presentedAlert)
+    #expect(model.presentedAlert == nil)
+    #expect(model.primarySession?.pendingRequestCount == 2)
+}
+
+@Test @MainActor func completionCannotSupersedeActionableAttentionOrReplayAfterHover() throws {
+    let fixture = try makeModelFixture()
+    defer { fixture.cleanup() }
+    let model = fixture.model
+    model.receive(AgentEvent(source: .claude, kind: .attention, sessionID: "question",
+                             timestamp: fixture.clock.now, reason: "Choose an option"))
+    func finish() {
+        fixture.clock.now.addTimeInterval(1)
+        model.receive(AgentEvent(source: .opencode, kind: .attention, sessionID: "done",
+                                 timestamp: fixture.clock.now, reason: "OpenCode finished working"))
+    }
+    finish()
+    #expect(model.presentedAlert?.completion == false)
+    model.acknowledgePresented(model.presentedAlert)
+    #expect(model.presentedAlert?.completion == true)
+    let state = IslandState()
+    state.hover(true, model: model)
+    state.hover(false, model: model)
+    #expect(state.playback?.exiting == true)
+    state.hover(true, model: model)
+    #expect(state.playback?.exiting == false)
+    state.open(model: model)
+    finish()
+    #expect(model.presentedAlert == nil)
+    #expect(model.attentionSequence == 2)
+    #expect(model.dailyCompletionCount == 1)
 }
 
 @Test @MainActor func receivePublishesReducerStateAndSessionDetails() throws {

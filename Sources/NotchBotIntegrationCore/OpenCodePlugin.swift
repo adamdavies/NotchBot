@@ -10,6 +10,8 @@ public enum OpenCodePlugin {
             ("{{USAGE_EVENT}}", includeCostTracking ? OpenCodePluginSource.usageEvent : ""),
             ("{{USAGE_PARAMS}}", includeCostTracking ? OpenCodePluginSource.usageParams : ""),
             ("{{USAGE_CLEANUP}}", includeCostTracking ? OpenCodePluginSource.usageCleanup : ""),
+            ("{{V2_USAGE}}", includeCostTracking ? OpenCodePluginSource.v2Usage : ""),
+            ("{{V2_USAGE_TYPES}}", includeCostTracking ? "\"session.step.ended\", \"session.compaction.ended\", \"session.revert.committed\"," : ""),
             ("{{HOOK_PATH}}", jsonString(hookPath)),
         ]
         return substitutions.reduce(OpenCodePluginSource.template) {

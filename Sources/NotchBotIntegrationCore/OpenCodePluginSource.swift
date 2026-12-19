@@ -75,7 +75,8 @@ enum OpenCodePluginSource {
     """
 
     static let usageEvent = """
-        if (event.type === "session.compacted" || event.type === "message.removed") {
+        if (event.type === "session.compacted" || event.type === "message.removed"
+            || event.type === "session.compaction.ended" || event.type === "session.revert.committed") {
           // Both invalidate the last derived percentage. The next completed assistant response
           // establishes the new one; until then a retained figure would be wrong, not merely old.
           const sid = identifier(properties.sessionID ?? properties.info?.sessionID)
@@ -96,8 +97,11 @@ enum OpenCodePluginSource {
           return
         }
 
-        if (event.type === "message.updated") {
-          const message = properties.info
+        if (event.type === "message.updated" || event.type === "session.step.ended") {
+          const message = event.type === "message.updated" ? properties.info : {
+            role: "assistant", sessionID: properties.sessionID, id: event.id,
+            cost: properties.cost, tokens: properties.tokens,
+          }
           const sid = identifier(message?.sessionID)
           const messageID = identifier(message?.id)
           if (!sid || !messageID || message?.role !== "assistant") return
@@ -140,6 +144,7 @@ enum OpenCodePluginSource {
       "chat.params": async (input, _output) => {
         const sid = identifier(input?.sessionID)
         const limit = input?.model?.limit?.context
+        if (v2 && sid) sessionContextLimits.delete(sid)
         if (!sid || typeof limit !== "number" || !Number.isFinite(limit) || limit <= 0) return
         setBounded(sessionContextLimits, sid, limit)
       },
@@ -155,9 +160,26 @@ enum OpenCodePluginSource {
           }
     """
 
+    static let v2Usage = """
+        await ctx.session.hook("context", async ({ sessionID, model }) => {
+          let limit
+          try {
+            const models = await ctx.model.list()
+            limit = models.data.find(item => item.id === model.id && item.providerID === model.providerID)?.limit
+          } catch (_) {
+            // An unavailable model registry must not interrupt the request.
+          }
+          await hooks["chat.params"]({ sessionID, model: { limit } })
+        })
+    """
+
     static let template = """
     // {{MARKER}}. Do not edit.
     const hookPath = {{HOOK_PATH}}
+
+    async function createHooks({ client, directory, worktree, project, v2 = false }) {
+    let disposed = false
+    const retries = new Set()
     const sessionTitles = new Map()
     const sessionTitleTimestamps = new Map()
     const sessionActivities = new Map()
@@ -304,6 +326,7 @@ enum OpenCodePluginSource {
     }
 
     function send(kind, sessionID, parentSessionID, reason, directory, expiresAfter, sessionTitle, activityDescription, request, usage) {
+      if (disposed) return
       sessionID = identifier(sessionID)
       if (!sessionID) return
       parentSessionID = identifier(parentSessionID)
@@ -335,7 +358,6 @@ enum OpenCodePluginSource {
       })
     }
 
-    export const NotchBot = async ({ client, directory, worktree, project }) => {
       const fallbackSessionTitle = presentationText(project?.name) ?? presentationText(basename(worktree)) ?? presentationText(basename(directory)) ?? "OpenCode"
       const sendEvent = (kind, sessionID, reason, expiresAfter) =>
         send(
@@ -373,8 +395,11 @@ enum OpenCodePluginSource {
         }
         if (sessionParents.has(sessionID)) return sessionParents.get(sessionID)
         try {
-          const response = await client.session.get({ path: { id: sessionID } })
+          const response = v2
+            ? await client.session.get({ sessionID })
+            : await client.session.get({ path: { id: sessionID } })
           if (sessionGenerations.get(sessionID) !== generation) return null
+          if (v2) cacheTimestamped(sessionTitles, sessionTitleTimestamps, sessionID, response?.title, response?.time?.updated)
           const parentSessionID = identifier(response?.data?.parentID ?? response?.parentID)
           setBounded(sessionParents, sessionID, parentSessionID && parentSessionID !== sessionID ? parentSessionID : null)
         } catch (_) {
@@ -406,8 +431,13 @@ enum OpenCodePluginSource {
           )
         }
         sendResolution()
-        setTimeout(sendResolution, 250)
-        setTimeout(sendResolution, 1000)
+        for (const delay of [250, 1000]) {
+          const timer = setTimeout(() => {
+            retries.delete(timer)
+            if (!disposed) sendResolution()
+          }, delay)
+          retries.add(timer)
+        }
       }
       const requestPermission = async (sessionID, properties, requestID, key) => {
         if (activePermissionRequests.has(key)) return
@@ -434,7 +464,10 @@ enum OpenCodePluginSource {
           activity_description: sessionActivities.get(sessionID),
           permission_summary: permissionSummary(properties),
           permission_context: permissionContext(properties),
-          permission_can_always: true,
+          permission_can_always: !v2 || (Array.isArray(properties.save) && properties.save.length === 1
+            && Array.isArray(properties.resources) && properties.resources.length === 1
+            && typeof properties.save[0] === "string" && properties.save[0].length > 0
+            && properties.save[0] === properties.resources[0]),
           request_id: requestID,
           request_kind: "permission",
           request_state: "opened",
@@ -464,8 +497,11 @@ enum OpenCodePluginSource {
           }
           const decision = JSON.parse(output).decision
           const reply = decision === "allowOnce" ? "once" : decision === "alwaysAllow" ? "always" : decision === "decline" ? "reject" : null
-          if (!reply) return
-          if (typeof client.permission?.reply === "function") {
+          if (!reply || disposed || !knownRequests.has(key) || activePermissionRequests.get(key)?.child !== child) return
+          if (reply === "always" && !payload.permission_can_always) return
+          if (v2) {
+            await client.permission.reply({ sessionID, requestID, decision: reply })
+          } else if (typeof client.permission?.reply === "function") {
             await client.permission.reply({ requestID, reply })
           } else if (typeof client.postSessionIdPermissionsPermissionId === "function") {
             await client.postSessionIdPermissionsPermissionId({
@@ -493,8 +529,18 @@ enum OpenCodePluginSource {
         }
       }
       return {
+      dispose() {
+        disposed = true
+        for (const timer of retries) clearTimeout(timer)
+        retries.clear()
+        knownRequests.clear()
+        for (const active of activePermissionRequests.values()) active.child.kill()
+        activePermissionRequests.clear()
+        return sendQueue
+      },
     {{USAGE_PARAMS}}
       event: async ({ event }) => {
+        if (disposed) return
         const properties = event.properties ?? {}
     {{USAGE_EVENT}}
         const sessionID = identifier(
@@ -503,6 +549,10 @@ enum OpenCodePluginSource {
             : properties.sessionID ?? properties.info?.id
         )
         if (!sessionID) return
+        if (event.type === "session.unarchived") {
+          deletedSessions.delete(sessionID)
+          return
+        }
         if (event.type === "session.created") deletedSessions.delete(sessionID)
         else if (deletedSessions.has(sessionID)) return
 
@@ -575,6 +625,12 @@ enum OpenCodePluginSource {
           return
         }
 
+        if (event.type === "session.renamed") {
+          if (cacheTimestamped(sessionTitles, sessionTitleTimestamps, sessionID, properties.title, event.created)) {
+            sendEvent("metadata", sessionID, null, null)
+          }
+          return
+        }
         if (event.type === "session.created" || event.type === "session.updated") {
           const parentSessionID = identifier(properties.info?.parentID)
           setBounded(sessionParents, sessionID, parentSessionID && parentSessionID !== sessionID ? parentSessionID : null)
@@ -619,6 +675,21 @@ enum OpenCodePluginSource {
         }
 
         switch (event.type) {
+          case "session.execution.started":
+          case "session.retry.scheduled":
+            sendWorking(sessionID)
+            break
+          case "session.execution.succeeded":
+            sendCompletion(sessionID)
+            break
+          case "session.execution.interrupted":
+            addBounded(completedSessions, sessionID)
+            sendEvent("cleared", sessionID, null, null)
+            break
+          case "session.execution.failed":
+            addBounded(completedSessions, sessionID)
+            sendEvent("attention", sessionID, "OpenCode encountered an error", null)
+            break
           case "session.status":
             if (properties.status?.type === "busy" || properties.status?.type === "retry") {
               sendWorking(sessionID)
@@ -628,6 +699,7 @@ enum OpenCodePluginSource {
             }
             break
           case "session.idle": {
+            if (v2 && completedSessions.has(sessionID)) break
             await resolveParentSessionID(sessionID, properties.info)
             sendCompletion(sessionID)
             break
@@ -685,10 +757,71 @@ enum OpenCodePluginSource {
         }
       },
       "tool.execute.before": async (input) => {
+        if (!identifier(input.sessionID) || disposed || deletedSessions.has(input.sessionID)) return
         if (!sessionParents.has(input.sessionID)) await resolveParentSessionID(input.sessionID)
+        if (disposed || deletedSessions.has(input.sessionID)) return
         sendWorking(input.sessionID)
       },
       }
+    }
+
+    // OpenCode 2's plain JS definition and the 1.18.29+ server entrypoint share one adapter.
+    export default {
+      id: "notchbot",
+      server: createHooks,
+      async setup(ctx) {
+        const { directory, project, workspaceID } = ctx.location
+        const hooks = await createHooks({ client: ctx, directory, project, v2: true })
+        const controller = new AbortController()
+        const types = [
+          "session.created", "session.renamed", "session.deleted", "session.archived",
+          "session.unarchived",
+          "session.execution.started", "session.execution.succeeded", "session.execution.failed",
+          "session.execution.interrupted", "session.retry.scheduled", "session.idle",
+          "session.tool.progress", "permission.asked", "permission.replied",
+          "form.created", "form.replied", "form.cancelled",
+          {{V2_USAGE_TYPES}}
+        ]
+        await ctx.tool.hook("execute.before", ({ sessionID }) => hooks["tool.execute.before"]({ sessionID }))
+    {{V2_USAGE}}
+        const consume = async () => {
+          for await (const event of ctx.event.subscribe({ types, signal: controller.signal })) {
+            if (controller.signal.aborted) break
+            const data = event.data
+            if (!data || !types.includes(event.type)) continue
+            const location = event.location ?? data.location
+            if (location && (location.directory !== directory || location.workspaceID !== workspaceID)) continue
+            let type = event.type
+            let properties = data
+            if (type === "session.created") {
+              properties = { sessionID: data.sessionID, info: {
+                parentID: data.parentID, title: data.title, time: { updated: event.created },
+              } }
+            } else if (type === "session.archived") {
+              type = "session.deleted"
+            } else if (type === "session.tool.progress") {
+              type = "message.part.updated"
+              properties = { time: event.created, part: {
+                id: data.id, sessionID: data.sessionID, state: { title: data.metadata?.title },
+              } }
+            } else if (type === "form.created") {
+              type = "question.asked"
+              properties = { id: data.form?.id, sessionID: data.form?.sessionID }
+            } else if (type === "form.replied" || type === "form.cancelled") {
+              type = "question.replied"
+              properties = { id: data.id, sessionID: data.sessionID }
+            }
+            await hooks.event({ event: { type, id: event.id, created: event.created, properties } })
+          }
+        }
+        void consume().catch(() => {
+          if (!controller.signal.aborted) console.warn("NotchBot: OpenCode event subscription ended")
+        })
+        return () => {
+          controller.abort()
+          return hooks.dispose()
+        }
+      },
     }
     """
 }

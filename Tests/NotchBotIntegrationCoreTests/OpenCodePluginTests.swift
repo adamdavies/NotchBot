@@ -35,6 +35,8 @@ import Testing
     let plugin = OpenCodePlugin.generate(hookPath: "/tmp/hook", includeCostTracking: false)
 
     #expect(!plugin.contains("chat.params"))
+    #expect(!plugin.contains("ctx.model.list"))
+    #expect(!plugin.contains("session.step.ended"))
     #expect(!plugin.contains("event.type === \"message.updated\""))
     #expect(!plugin.contains("event.type === \"session.compacted\""))
     #expect(!plugin.contains("tokens"))
@@ -57,7 +59,7 @@ import Testing
     let plugin = OpenCodePlugin.generate(hookPath: "/tmp/hook", includeCostTracking: true)
 
     #expect(plugin.contains("event.type === \"message.updated\""))
-    #expect(plugin.contains("const message = properties.info"))
+    #expect(plugin.contains("session.step.ended"))
     #expect(plugin.contains("identifier(message?.sessionID)"))
     #expect(plugin.contains("const messageCosts = new Map()"))
     #expect(plugin.contains("const costGeneration = crypto.randomUUID()"))
@@ -97,7 +99,7 @@ import Testing
     #expect(!plugin.contains("payload.context_limit"))
     #expect(!plugin.contains("payload.model"))
     #expect(!plugin.contains("input.model.id"))
-    #expect(!plugin.contains("providerID"))
+    #expect(!plugin.contains("payload.providerID"))
 }
 
 @Test func pluginClearsContextUsageWhenItStopsBeingTrue() {
@@ -151,6 +153,8 @@ import Testing
     "{{USAGE_EVENT}}",
     "{{USAGE_PARAMS}}",
     "{{USAGE_CLEANUP}}",
+    "{{V2_USAGE}}",
+    "{{V2_USAGE_TYPES}}",
 ])
 func pluginPreservesPlaceholderTextInHookPath(placeholder: String) {
     let hookPath = "/tmp/\(placeholder)/notchbot-hook"
@@ -218,8 +222,7 @@ func pluginPreservesPlaceholderTextInHookPath(placeholder: String) {
     #expect(plugin.contains("activePermissionRequests.size >= 32"))
     #expect(plugin.contains("activePermissionRequests.set(key, { sessionID, child })"))
     #expect(plugin.contains("active.child.kill()"))
-    #expect(plugin.contains("setTimeout(sendResolution, 250)"))
-    #expect(plugin.contains("setTimeout(sendResolution, 1000)"))
+    #expect(plugin.contains("for (const delay of [250, 1000])"))
     #expect(plugin.contains("const resolvedRequests = new Map()"))
     #expect(plugin.contains("activePermissionRequests.delete(key)"))
     #expect(plugin.contains("request_id: requestID"))
@@ -234,7 +237,7 @@ func pluginPreservesPlaceholderTextInHookPath(placeholder: String) {
     #expect(plugin.contains("metadata.command"))
     #expect(plugin.contains("metadata.file_path"))
     #expect(plugin.contains("patterns.some((pattern) => permissionText(pattern) === context) ? null : context"))
-    #expect(plugin.contains("permission_can_always: true"))
+    #expect(plugin.contains("properties.save[0] === properties.resources[0]"))
     #expect(plugin.contains("bounded(properties.action, 128)"))
     #expect(plugin.contains("Array.isArray(properties.resources)"))
     #expect(plugin.contains("client.permission?.reply"))

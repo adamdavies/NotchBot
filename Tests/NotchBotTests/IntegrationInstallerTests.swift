@@ -27,6 +27,36 @@ import Testing
 }
 
 @MainActor
+@Test(arguments: ["2.1.330", "2.1.335", "2.1.353", "unknown"])
+func installerSelectsCompatibleClaudeHooks(version: String) throws {
+    let fixture = try InstallerFixture()
+    defer { fixture.remove() }
+    let bin = fixture.home.appendingPathComponent(".local/bin")
+    try FileManager.default.createDirectory(at: bin, withIntermediateDirectories: true)
+    try FileManager.default.createSymbolicLink(atPath: bin.appendingPathComponent("claude").path,
+                                               withDestinationPath: "../share/claude/versions/\(version)")
+    let installer = fixture.installer()
+    installer.install()
+    installer.install()
+    let hooks = try #require(try fixture.settings()["hooks"] as? [String: [[String: Any]]])
+    func arguments(_ name: String) -> [String]? {
+        let handlers = hooks[name]?.first?["hooks"] as? [[String: Any]]
+        return handlers?.first?["args"] as? [String]
+    }
+    #expect(arguments("Stop")?.last == "Claude Code finished working")
+    #expect(arguments("StopFailure")?.last == "Claude Code encountered an error")
+    #expect(hooks["StopFailure"]?.count == 1)
+    if version == "2.1.335" || version == "2.1.353" {
+        #expect(hooks["Interrupt"]?.count == 1)
+        #expect(arguments("Interrupt")?.last == "cleared")
+    } else {
+        #expect(hooks["Interrupt"] == nil)
+    }
+    installer.uninstall()
+    #expect(try (fixture.settings()["hooks"] as? [String: Any])?.isEmpty == true)
+}
+
+@MainActor
 @Test func installerRequiresExplicitUpdateAndMigratesPreviousRevision() throws {
     let fixture = try InstallerFixture()
     defer { fixture.remove() }
@@ -42,7 +72,7 @@ import Testing
     ).write(to: fixture.pluginURL, atomically: true, encoding: .utf8)
     let previousHelperMarker = try #require(NotchBotIntegrationFiles.previousHelperOwnershipMarkers.first)
     try previousHelperMarker.write(to: fixture.helperOwnershipURL, atomically: true, encoding: .utf8)
-    let previousStatus = "{\"version\":18,\"installedAt\":0}"
+    let previousStatus = "{\"version\":22,\"installedAt\":0}"
     try Data(previousStatus.utf8).write(to: fixture.installStatusURL)
 
     let updater = fixture.installer()
@@ -55,7 +85,7 @@ import Testing
     #expect(try String(contentsOf: fixture.helperOwnershipURL, encoding: .utf8)
         == NotchBotIntegrationFiles.helperOwnershipMarker)
     let status = try JSONDecoder().decode(IntegrationInstallStatus.self, from: Data(contentsOf: fixture.installStatusURL))
-    #expect(status.version == 21)
+    #expect(status.version == 23)
 }
 
 @MainActor

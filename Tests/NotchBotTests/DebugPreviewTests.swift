@@ -1,7 +1,41 @@
-import Foundation
+import AppKit
 import NotchBotCore
 import Testing
 @testable import NotchBot
+
+@Test @MainActor func disablingAuraPreservesChosenIntensityAcrossLaunches() throws {
+    let suite = "Aura-\(UUID().uuidString)"
+    let defaults = try #require(UserDefaults(suiteName: suite))
+    defer { defaults.removePersistentDomain(forName: suite) }
+    let model = AppearanceModel(defaults: defaults)
+    #expect(model.auraEnabled)
+    #expect(model.auraIntensity == .standard)
+    model.auraIntensity = .strong
+    model.auraEnabled = false
+    let restored = AppearanceModel(defaults: defaults)
+    #expect(!restored.auraEnabled)
+    restored.auraEnabled = true
+    #expect(restored.auraIntensity == .strong)
+}
+
+@Test @MainActor func panelThemeFollowsSystemUntilOverriddenAndSurvivesRelaunch() throws {
+    let suite = "PanelTheme-\(UUID().uuidString)"
+    let defaults = try #require(UserDefaults(suiteName: suite))
+    defer { defaults.removePersistentDomain(forName: suite) }
+    let model = AppearanceModel(defaults: defaults)
+    #expect(model.theme == .auto)
+    for theme in [PanelTheme.dark, .light, .auto] {
+        model.theme = theme
+        let restored = AppearanceModel(defaults: defaults)
+        #expect(restored.theme == theme)
+        let name = restored.theme.appearance?.name
+        switch theme {
+        case .auto: #expect(name == nil)
+        case .dark: #expect(name == .darkAqua)
+        case .light: #expect(name == .aqua)
+        }
+    }
+}
 
 @Test @MainActor func stateAndCoolnessPreviewsAreIndependentUntilStopped() throws {
     let suiteName = "DebugPreviewTests-\(UUID().uuidString)"

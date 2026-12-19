@@ -9,7 +9,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     let displaySelection = DisplaySelectionModel()
     let integrations = IntegrationInstaller()
     private let eventServer = EventServer()
-    private var panelController: NotchPanelController?
+    private(set) var panelController: NotchPanelController?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         NSApp.setActivationPolicy(.accessory)
@@ -48,13 +48,13 @@ struct NotchBotApp: App {
                 model: appDelegate.model,
                 appearance: appDelegate.appearance,
                 displaySelection: appDelegate.displaySelection,
-                integrations: appDelegate.integrations
+                integrations: appDelegate.integrations,
+                openPanel: { appDelegate.panelController?.openPanel() }
             )
         } label: {
-            Image(nsImage: RobotAtlas.shared.menuBarIcon)
+            Image(nsImage: MenuBarIcon.image)
                 .renderingMode(.template)
-                .interpolation(.none)
-                .frame(width: 18, height: 18)
+                .accessibilityLabel("NotchBot")
         }
     }
 }
@@ -64,103 +64,139 @@ private struct NotchBotMenu: View {
     @ObservedObject var appearance: AppearanceModel
     @ObservedObject var displaySelection: DisplaySelectionModel
     @ObservedObject var integrations: IntegrationInstaller
+    let openPanel: () -> Void
+    @AppStorage("christmas") private var christmas = false
 
     var body: some View {
-            VStack(alignment: .leading, spacing: 8) {
-                Text("NotchBot")
-                    .font(.headline)
-                Text(statusText)
-                    .foregroundStyle(.secondary)
-                Text("Today: \(model.coolnessStatusText)")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+        Text(statusText)
+        Button("Show Activity", systemImage: "rectangle.stack", action: openPanel)
+        Divider()
+        Menu("Appearance", systemImage: "circle.lefthalf.filled") {
+            Picker("Panel", selection: $appearance.theme) {
+                ForEach(PanelTheme.allCases, id: \.self) { theme in
+                    Text(theme.rawValue.capitalized).tag(theme)
+                }
+            }.pickerStyle(.inline)
+            Divider()
+            Picker("Character", selection: $appearance.character) {
+                ForEach(NotchCharacter.allCases) { character in
+                    Text(character.displayName).tag(character)
+                }
+            }.pickerStyle(.inline)
+            Toggle("Christmas Hats (Levels 3–4)", isOn: $christmas)
+            Divider()
+            Menu("Notch Aura", systemImage: "sun.max") {
+                Toggle("Enabled", isOn: $appearance.auraEnabled)
                 Divider()
-                Picker("Character", selection: $appearance.character) {
-                    ForEach(NotchCharacter.allCases) { character in
-                        Text(character.displayName).tag(character)
+                Picker("Intensity", selection: $appearance.auraIntensity) {
+                    ForEach(AuraIntensity.allCases, id: \.self) { intensity in
+                        Text(intensity.rawValue.capitalized).tag(intensity)
                     }
                 }
-                Picker("Display", selection: $displaySelection.selection) {
-                    Text("Automatic").tag(DisplaySelection.automatic)
-                    Text("All Displays").tag(DisplaySelection.all)
-                    ForEach(displaySelection.options) { display in
-                        Text(display.name).tag(DisplaySelection.display(display.id))
-                    }
-                    if displaySelection.hasUnavailableSelection {
-                        Text("Unavailable Display").tag(displaySelection.selection)
-                    }
-                }
-                Divider()
-                Text(integrations.message)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                if integrations.requiresUpdate {
-                    Button("Update Integrations") { integrations.updateIntegrations() }
-                } else {
-                    Button(integrations.isInstalled
-                        ? "Reinstall Integrations"
-                        : "Install Integrations"
-                    ) { integrations.install() }
-                }
-                Button("Remove Integrations") {
-                    integrations.uninstall()
-                }
-                notificationButton
-                Button(integrations.costTrackingEnabled
-                    ? "Disable Usage & Cost Tracking"
-                    : "Enable Usage & Cost Tracking"
-                ) {
-                    if integrations.costTrackingEnabled {
-                        integrations.disableCostTracking()
-                    } else {
-                        confirmCostTracking()
-                    }
-                }
-                if integrations.costTrackingEnabled {
-                    Text(model.dailyCostMenuText)
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                    Button("Set Cost Alert…") { promptForCostAlert() }
-                }
-                Button(integrations.launchesAtLogin ? "Disable Launch at Login" : "Enable Launch at Login") {
-                    integrations.toggleLaunchAtLogin()
-                }
-                Divider()
-                Menu("Debug") {
-                    Menu("State Preview") {
-                        debugOption("Live", selected: model.previewState == nil) {
-                            model.setPreviewState(nil)
-                        }
-                        debugOption("Idle", selected: model.previewState == .idle) {
-                            model.setPreviewState(.idle)
-                        }
-                        debugOption("Working", selected: model.previewState == .working) {
-                            model.setPreviewState(.working)
-                        }
-                        debugOption("Needs Input", selected: model.previewState == .attention) {
-                            model.setPreviewState(.attention)
-                        }
-                    }
-                    Menu("Coolness Tier") {
-                        debugOption("Live", selected: model.previewCoolnessTier == nil) {
-                            model.setPreviewCoolnessTier(nil)
-                        }
-                        ForEach(CoolnessTier.allCases) { tier in
-                            debugOption(tier.displayName, selected: model.previewCoolnessTier == tier) {
-                                model.setPreviewCoolnessTier(tier)
-                            }
-                        }
-                    }
-                    if model.isPreviewing {
-                        Divider()
-                        Button("Stop Debug Preview") { model.cancelPreview() }
-                    }
-                }
-                Divider()
-                Button("Quit NotchBot") { NSApp.terminate(nil) }
-                    .keyboardShortcut("q")
+                .pickerStyle(.inline)
+                .disabled(!appearance.auraEnabled)
             }
-            .padding(8)
+            Menu("Alert Timeout", systemImage: "timer") {
+                Picker("Alert Timeout", selection: $appearance.alertTimeout) {
+                    ForEach(AlertTimeout.allCases, id: \.self) { timeout in
+                        Text(timeout == .never ? "Never" : "\(timeout.rawValue) seconds").tag(timeout)
+                    }
+                }.pickerStyle(.inline).labelsHidden()
+            }
+        }
+        Menu("Display", systemImage: "display") {
+            Picker("Display", selection: $displaySelection.selection) {
+                Text("Automatic").tag(DisplaySelection.automatic)
+                Text("All Displays").tag(DisplaySelection.all)
+                ForEach(displaySelection.options) { display in
+                    Text(display.name).tag(DisplaySelection.display(display.id))
+                }
+                if displaySelection.hasUnavailableSelection {
+                    Text("Unavailable Display").tag(displaySelection.selection)
+                }
+            }.pickerStyle(.inline).labelsHidden()
+        }
+        Menu("Integrations", systemImage: "puzzlepiece.extension") {
+            Text(integrations.message)
+            if !integrations.requiresUpdate {
+                Button(integrations.isInstalled ? "Reinstall Integrations" : "Install Integrations") {
+                    integrations.install()
+                }
+            }
+            Button("Remove Integrations", role: .destructive) { integrations.uninstall() }
+        }
+        if integrations.requiresUpdate {
+            Button("Update Integrations", systemImage: "arrow.down.circle") { integrations.updateIntegrations() }
+        }
+        if #available(macOS 15, *) {
+            settingsMenu.modifierKeyAlternate(.option) { debugMenu }
+        } else {
+            settingsMenu
+            if NSEvent.modifierFlags.contains(.option) { debugMenu }
+        }
+        Divider()
+        Button("Quit NotchBot") { NSApp.terminate(nil) }
+            .keyboardShortcut("q")
+    }
+
+    private var settingsMenu: some View {
+        Menu("Settings", systemImage: "gearshape") {
+            Toggle("Launch at Login", isOn: Binding(
+                get: { integrations.launchesAtLogin },
+                set: { _ in integrations.toggleLaunchAtLogin() }
+            ))
+            if ActivityModelNotificationDependencies.center != nil {
+                notificationButton
+            }
+            Divider()
+            Button(integrations.costTrackingEnabled ? "Disable Usage & Cost Tracking" : "Enable Usage & Cost Tracking") {
+                if integrations.costTrackingEnabled {
+                    integrations.disableCostTracking()
+                } else {
+                    confirmCostTracking()
+                }
+            }
+            if integrations.costTrackingEnabled {
+                Text(model.dailyCostMenuText)
+                Button("Set Cost Alert…") { promptForCostAlert() }
+            }
+        }
+    }
+
+    private var debugMenu: some View {
+        Menu("Debug", systemImage: "ladybug") {
+            Menu("State Preview") {
+                debugOption("Live", selected: model.previewState == nil) {
+                    model.setPreviewState(nil)
+                }
+                debugOption("Sleeping", selected: model.previewSleeping) {
+                    model.setPreviewState(.idle, sleeping: true)
+                }
+                debugOption("Idle", selected: model.previewState == .idle && !model.previewSleeping) {
+                    model.setPreviewState(.idle)
+                }
+                debugOption("Working", selected: model.previewState == .working) {
+                    model.setPreviewState(.working)
+                }
+                debugOption("Needs Input", selected: model.previewState == .attention) {
+                    model.setPreviewState(.attention)
+                }
+            }
+            Menu("Coolness Tier") {
+                debugOption("Live", selected: model.previewCoolnessTier == nil) {
+                    model.setPreviewCoolnessTier(nil)
+                }
+                ForEach(CoolnessTier.allCases) { tier in
+                    debugOption(tier.displayName, selected: model.previewCoolnessTier == tier) {
+                        model.setPreviewCoolnessTier(tier)
+                    }
+                }
+            }
+            if model.isPreviewing {
+                Divider()
+                Button("Stop Debug Preview") { model.cancelPreview() }
+            }
+        }
     }
 
     private func confirmCostTracking() {
@@ -203,14 +239,14 @@ private struct NotchBotMenu: View {
 
     private var statusText: String {
         if model.isPreviewing {
-            let state = model.previewState.map(stateName) ?? "Live State"
+            let state = model.previewSleeping ? "Sleeping" : model.previewState.map(stateName) ?? "Live State"
             let tier = model.previewCoolnessTier?.displayName ?? "Live Tier"
             return "Debug: \(state) · \(tier)"
         }
         return switch model.robotState {
         case .idle: "No active agents"
         case .working: "An agent is working"
-        case .attention: "An agent needs attention"
+        case .attention: model.presentedAlert?.completion == true ? "An agent finished" : "An agent needs attention"
         }
     }
 

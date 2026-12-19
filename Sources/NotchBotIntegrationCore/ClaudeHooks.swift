@@ -14,7 +14,9 @@ public enum ClaudeHooks {
         }
     }
 
-    public static func merging(into settings: [String: Any], hookPath: String) -> [String: Any] {
+    public static func merging(
+        into settings: [String: Any], hookPath: String, supportsInterrupt: Bool = false
+    ) -> [String: Any] {
         var result = settings
         var hooks = removingHandlers(from: settings["hooks"] as? [String: Any] ?? [:], hookPath: hookPath)
 
@@ -26,6 +28,10 @@ public enum ClaudeHooks {
         append(event: "PermissionRequest", kind: "attention", reason: "Claude Code needs permission", matcher: nil, expiry: nil, hookPath: hookPath, hooks: &hooks)
         append(event: "Notification", kind: "attention", reason: "Claude Code needs input", matcher: "agent_needs_input", expiry: nil, hookPath: hookPath, hooks: &hooks)
         append(event: "Stop", kind: "attention", reason: "Claude Code finished working", matcher: nil, expiry: nil, hookPath: hookPath, hooks: &hooks)
+        append(event: "StopFailure", kind: "attention", reason: failureReason, matcher: nil, expiry: nil, hookPath: hookPath, hooks: &hooks)
+        if supportsInterrupt {
+            append(event: "Interrupt", kind: "cleared", reason: nil, matcher: nil, expiry: nil, hookPath: hookPath, hooks: &hooks)
+        }
         append(event: "SessionEnd", kind: "cleared", reason: nil, matcher: nil, expiry: nil, hookPath: hookPath, hooks: &hooks)
         result["hooks"] = hooks
         return result
@@ -107,6 +113,8 @@ public enum ClaudeHooks {
             HookSignature(event: "Notification", matcher: "agent_needs_input", arguments: inputArguments),
             HookSignature(event: "Notification", matcher: "permission_prompt|agent_needs_input", arguments: permissionArguments),
             HookSignature(event: "Stop", matcher: nil, arguments: completionArguments),
+            HookSignature(event: "StopFailure", matcher: nil, arguments: failureArguments),
+            HookSignature(event: "Interrupt", matcher: nil, arguments: clearedArguments),
             // Recognize and remove the expiring v0.2.1 completion hooks during migration.
             HookSignature(event: "Notification", matcher: "idle_prompt", arguments: legacyFinishedArguments),
             HookSignature(event: "Stop", matcher: nil, arguments: legacyFinishedArguments),
@@ -121,6 +129,8 @@ public enum ClaudeHooks {
     private static let inputArguments = ["--source", "claude", "--kind", "attention", "--reason", "Claude Code needs input"]
     private static let permissionArguments = legacyPermissionArguments
     private static let completionArguments = ["--source", "claude", "--kind", "attention", "--reason", "Claude Code finished working"]
+    private static let failureReason = "Claude Code encountered an error"
+    private static let failureArguments = ["--source", "claude", "--kind", "attention", "--reason", failureReason]
     private static let legacyFinishedArguments = completionArguments + ["--expires-after", "2.5"]
     private static let clearedArguments = ["--source", "claude", "--kind", "cleared"]
 
