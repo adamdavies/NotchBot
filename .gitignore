@@ -6,3 +6,4 @@ dist/
 Packaging/NotchBot.iconset/
 xcuserdata/
 *.xcuserstate
+/NATIVE_MACOS_PLAN.md

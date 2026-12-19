@@ -4,56 +4,63 @@
   <img src="Packaging/example.gif" alt="NotchBot app icon" width="520">
 </p>
 
-NotchBot is a native macOS menu-bar companion for AI coding agents. It extends a MacBook notch with a pixel robot that sleeps with drifting Zs while idle, walks while an agent is working, and jumps with a yellow pulse when an agent needs attention.
+NotchBot is a native macOS menu-bar companion for AI coding agents. The notch stays quiet when idle, glows cyan while an agent works, amber when an agent needs you and mint when a task finishes.
 
-Version 1.0.0 supports OpenCode and Claude Code on Apple Silicon Macs running macOS 14 or later.
+Version 2.0.0 supports OpenCode and Claude Code on Apple Silicon Macs running macOS 14 or later.
 
 ## Install
 
-Download `NotchBot-1.0.0.dmg` and `NotchBot-1.0.0.dmg.sha256` from the [latest GitHub release](https://github.com/adamdavies/NotchBot/releases/latest), verify the checksum, open the DMG, and move NotchBot into `/Applications`.
+Download `NotchBot-2.0.0.dmg` and `NotchBot-2.0.0.dmg.sha256` from [GitHub Releases](https://github.com/adamdavies/NotchBot/releases/latest). Verify the checksum, quit any running copy, open the DMG, and move NotchBot into `/Applications`, replacing the previous app.
 
 ```sh
-shasum -a 256 -c NotchBot-1.0.0.dmg.sha256
+shasum -a 256 -c NotchBot-2.0.0.dmg.sha256
 ```
 
-Developer ID signing and notarization are preferred. When those credentials are unavailable, an explicitly produced ad-hoc release may require right-clicking NotchBot and selecting **Open**; the release notes identify that status.
+The 2.0.0 DMG contains an ad-hoc signed app without Apple notarization. If macOS blocks the verified download, try opening NotchBot once, then go to **System Settings → Privacy & Security → Open Anyway** and confirm.
 
-Open the fixed robot menu-bar icon and select **Install Integrations** for a first installation. Once integrations are installed and current, that entry reads **Reinstall Integrations** and rewrites the managed files in place. Version 1.0.0 raises the integration revision to 21. After installing this release, select **Update Integrations** and restart every running OpenCode and Claude Code session.
+Open the fixed robot menu-bar icon and select **Install Integrations** for a first installation. Once integrations are installed and current, that entry reads **Reinstall Integrations** and rewrites the managed files in place.
 
-## Current Features
+## What's new in 2.0
+
+Integration revision 23 includes OpenCode 2 support and updated Claude Code hooks. After upgrading, select **Integrations → Update Integrations**, then restart all running OpenCode and Claude Code sessions. If OpenCode uses a background server, run `opencode reload` to reload the plugin there too.
 
 - Notch-aware, always-on-top AppKit panel across Spaces and full-screen apps
 - Automatic, per-display, and all-display placement, including a menu-bar-height synthetic notch for clamshell mode and external displays
-- Selectable **Retro Bot**, **Blob Bot**, **Orb Bot**, and **Cat Bot** characters, with Retro Bot as the default
-- A fixed robot menu-bar icon that remains consistent when the notch character changes
+- Selectable **Robot**, **Cat** and **Dog** companions. Cat selections carry over; Retro, Blob and Orb become Robot, the new default.
+- A rounded robot menu-bar icon that stays the same for all companions. **Appearance** groups the character, hats and panel color controls. Choose **Auto** (the macOS appearance), **Light** or **Dark** for all displays.
+- **Appearance → Notch Aura** turns the glow on or off and sets its intensity to **Subtle**, **Standard** (default) or **Strong**. The glow spreads softly along the top edge of the screen on both sides of the notch. Turning it off preserves your intensity choice and keeps companion animations active.
+- **Appearance → Alert Timeout** quiets Done and Needs Attention animations and glow after **10 seconds** (default), **20 seconds**, **30 seconds**, or **Never**. Hovering or opening the notch acknowledges the current alert immediately. Working activity continues, and unanswered requests remain available in the panel.
 - Character, display, daily coolness, and opt-in estimated daily spend and cost-alert threshold persistence in `UserDefaults`; context-window usage is held in memory only and is never persisted
-- A **Today** view reached by clicking the footer spend pill: completed sessions for the current day only, newest first, with a bounded task label, source, start and end time, duration, optional cost, and subagents grouped under their parent, above a cumulative-spend line for the day
+- Click the calendar in the activity header to see **Today**: completed sessions for the current day, newest first, with source, timing, optional spend chart and costs, and subagents grouped under their parent
 - Concurrent session tracking with attention taking priority over working activity
-- Live agent count opposite the robot, with a yellow waiting badge
-- Click the compact notch panel to focus Terminal, iTerm2, Warp, Ghostty, or Kitty
-- Hover shows a redesigned queue of tracked sessions marked Idle, Working, or Needs You, plus daily level progress even when the queue is empty
+- Hover to see the companion peek out. New requests and completions play a single side animation. Hovering or opening acknowledges the presented alert without focusing a terminal or answering a request.
+- Click the notch or choose **Show Activity** from the menu. Peeking and waving companions let clicks pass through to the app underneath. The panel stays open until you click outside, click the notch again or press Escape.
+- The activity panel uses native Liquid Glass on macOS 26+ and a native popover material on earlier systems. Increase Contrast or Reduce Transparency switches to an opaque system background. Click the companion in the header to pet it.
 - Subagents are grouped beneath their parent task and count as active bots; successful subagent completion removes the child without triggering attention
 - Permission rows separate the requested scope from bounded native command, path, or resource context and include **Allow Once**, **Always**, and **Decline** controls; Claude's **Always** control appears only for one unambiguous native suggestion
-- Clicking an attention row or the compact bot acknowledges its current attention state, stops the Needs You presentation, and focuses the terminal without submitting or hiding any unresolved request
+- Click a session row to acknowledge it and focus Terminal, iTerm2, Warp, Ghostty or Kitty without submitting a permission decision
 - A duplicate event for an acknowledged request stays quiet, while a new request restores Needs You; after a permission response is submitted, its controls disappear until the provider reports resolution
-- Daily coolness tiers at 25, 50, 100, and 150 observed top-level completions add a cumulative cyan isometric glow plate and neon shades, followed by a gold crown and then a large blue-and-gold tech-bro cap; Cap replaces the crown and progression resets at local midnight
+- Daily outfits unlock at 25, 50, 100 and 150 top-level completions and reset at local midnight. **Christmas Hats** changes the two highest outfits.
 - Optional local **Usage & Cost Tracking** for OpenCode and Claude Code, with per-session estimated spend, a daily total that resets at local midnight, and per-row context-window usage
 - A thin context meter on any queue row whose provider reports usage, including OpenCode subagents: hidden below 50%, neutral to 74%, amber from 75%, and red from 90%
-- An optional daily cost alert, off by default: set a threshold with **Set Cost Alert…** and NotchBot notifies you once a day the first time today's estimated spend passes it, with the hover-card cost pill turning amber at 80% of the threshold and red once it is crossed
-- When no sessions are tracked, idle hover shows an empty queue state instead of retaining completed response text
+- An optional daily cost alert, off by default: **Set Cost Alert…** enables one daily notification. The header spend turns amber at 80% of the threshold and red once it is crossed.
 - Separate bounded session-title and current-activity lines, with provider/project/status details retained beneath them
 - Local Unix datagram transport with no telemetry, analytics, or intentional Internet requests
 - Explicit global OpenCode and Claude Code integration installation and migration
 
 ## Run During Development
 
+Use Xcode 26 or later for Liquid Glass. Older toolchains build the native material fallback even on newer systems. If your command-line tools point at an older SDK, set `export DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer` first.
+
 ```sh
 swift run NotchBot
 ```
 
-Open the menu-bar robot and select **Install Integrations** for a first installation. Select **Update Integrations** and restart running agent sessions only when the app reports that an integration update is available.
+`swift run` launches an unbundled executable. macOS notifications and their menu controls are available only in the packaged `.app`.
 
-Use the **Debug** menu to independently preview robot states and coolness tiers without running an agent. Debug previews remain active until stopped and never change persisted daily progress.
+Open the menu-bar robot and select **Integrations → Install Integrations** for a first installation. Select **Update Integrations** and restart running agent sessions only when the app reports that an integration update is available. **Settings** contains launch at login, notifications, usage tracking and cost alerts.
+
+Hold **Option (⌥)** while opening the menu-bar robot to reveal **Debug**. Preview companion states and coolness tiers without running an agent. Debug previews remain active until stopped and never change persisted daily progress.
 
 ## Manually Test Queue States
 
@@ -81,7 +88,7 @@ printf '%s\n' '{"session_id":"notchbot-demo-idle","cwd":"/tmp/notchbot-demo","se
   | "$HOOK" --source opencode --kind attention --reason "Demo finished" --expires-after 0.1
 ```
 
-Show a completed parent as persistent **Needs You** attention. It remains in attention until you click the bot or its queue row:
+Show a completed parent with a mint glow until acknowledged or the alert timeout elapses:
 
 ```sh
 printf '%s\n' '{"session_id":"notchbot-demo-parent","cwd":"/tmp/notchbot-demo","session_title":"Demo parent","activity_description":"Demo parent task"}' \
@@ -117,7 +124,7 @@ for amount in 1.00 8.20 10.40 12.00; do
 done
 ```
 
-With a $10.00 threshold that walks the hover-card cost pill from green to amber at $8.20 and red at $10.40, and posts exactly one notification.
+With a $10.00 threshold that walks the header spend from green to amber at $8.20 and red at $10.40, and posts exactly one notification.
 
 Populate the **Today** view. A provider `cleared` event is a session end, so it records a completed cycle; a parent's completion attention records its own. Run these in order, pausing a few seconds between them so the durations differ:
 
@@ -131,7 +138,7 @@ printf '%s\n' '{"session_id":"notchbot-demo-today","reason":"OpenCode finished w
   | "$HOOK" --source opencode --kind attention
 ```
 
-Then click the footer spend pill. Today should show one group, the subagent indented beneath its parent, each with a time range and duration, and `no cost data` unless usage and cost tracking is on. The back chevron returns to the queue, and the panel resizes on both transitions. Dismissing a row with its ✕ must not add anything to Today, and a cycle already listed there must survive being dismissed from the queue.
+Then click the header calendar. Today should show one group, the subagent indented beneath its parent, each with a time range and duration, and `no cost data` unless usage and cost tracking is on. The back chevron returns to the queue, and the panel resizes on both transitions. Dismissing a row with its ✕ must not add anything to Today, and a cycle already listed there must survive being dismissed from the queue.
 
 Clear every dummy item created by these examples. Clearing the parent also removes any descendants, while the other IDs make cleanup safe if a scenario was run independently.
 
@@ -150,19 +157,9 @@ for id in \
 done
 ```
 
-## Regenerate The Sprite Sheet
+## Artwork
 
-The checked-in PNG is generated from integer pixel geometry:
-
-```sh
-swift Tools/generate-sprites.swift
-```
-
-The output is `Sources/NotchBot/Resources/RobotAtlas.png`, the Retro Bot atlas. It contains six columns and three rows of uniform 48×48 px tiles:
-
-- Row 1: sleeping idle and drifting-Z frames
-- Row 2: right-facing walk frames
-- Row 3: front-facing jump frames
+The self-contained `Sources/NotchBot/Resources/Sprites/` tree contains the native WebP sheets and manifest. Dog uses the `boxer` artwork. The build script copies the entire tree before signing. `Tools/generate-sprites.swift` only generates the retired Retro atlas.
 
 Regenerate the application icon with:
 
@@ -198,7 +195,7 @@ NOTARIZE=1 NOTARY_PROFILE="notchbot-notary" scripts/create-dmg.sh
 
 ## Integration Files
 
-NotchBot integration revision 20 and its local transport use these paths:
+NotchBot integration revision 23 and its local transport use these paths:
 
 - `~/Library/Application Support/NotchBot/bin/notchbot-hook`
 - `~/Library/Application Support/NotchBot/bin/notchbot-hook.notchbot-owner`
@@ -215,23 +212,25 @@ NotchBot integration revision 20 and its local transport use these paths:
 
 Before changing Claude Code settings, NotchBot creates a mode-`0600` transactional backup under `~/Library/Application Support/NotchBot/integration-backups/`. Managed files are staged in the destination directory with restrictive permissions applied before atomic rename. NotchBot removes a backup after verifying a successful update and retains at most the five newest recognized backups after failures; unrelated files, directories, and symlinks are not pruned. Backups support manual recovery and are not restored automatically. When usage and cost tracking is enabled, NotchBot stores the complete prior status-line configuration, preserves its options and output, and restores it when tracking is disabled. If that recovery state is missing or invalid, disabling tracking stops without changing Claude settings. Removal verifies all generated markers and managed configuration before changing settings or deleting files. These checks reduce accidental replacement but cannot protect against a malicious process running as the same user. A legacy `~/.claude/settings.json.notchbot-backup` created by v0.1.0 is left untouched and can be reviewed or removed manually after migration.
 
-Version 1.0.0 uses integration revision 21 and retains event protocol version 4 unchanged; the session timeline is derived from events NotchBot already receives, so no new provider-facing field was added. The revision rises because removal now also deletes `session-timeline.json`. Integration revision 20 files from v0.9.0, and revision 19 files from v0.6.0 through v0.8.0, are recognized and migrated, but this release does require selecting **Update Integrations** and restarting running Claude Code and OpenCode sessions.
+Revision 23 keeps event protocol version 4 and recognizes revision 22 and older managed files. Claude Code's `Stop` reports successful completion and `StopFailure` reports an API error. If the native `~/.local/bin/claude` link identifies version 2.1.335 or newer, `Interrupt` also clears interrupted work. Older or unidentified versions keep the first two hooks. Select **Reinstall Integrations** after upgrading Claude Code to refresh this detection.
+
+OpenCode 2 discovers `notchbot.js` automatically. It uses session execution events for activity, forms for questions, and request-specific permission replies. **Always** is available in OpenCode 2 only when the single proposed saved resource exactly matches the single requested resource.
 
 ## Privacy
 
 NotchBot is local-only by design. It has no telemetry or analytics and makes no intentional Internet requests. OpenCode and Claude Code have their own network behavior, which is outside NotchBot's control.
 
-The integrations send encrypted, authenticated lifecycle events containing source, session identifier, optional parent-session identifier, working-directory path, terminal identifier, reason, expiry, a bounded session title, a bounded current-activity description, and optional permission metadata over the local Unix datagram socket at `~/Library/Application Support/NotchBot/notchbot.sock`. Current activity is selected only from Claude's native `description` field for Bash and agent tools and OpenCode's native tool-state title; OpenCode uses provider timestamps to reject delayed title and activity updates. When usage and cost tracking is explicitly enabled, events may also contain a provider-reported estimated USD cost, an opaque OpenCode process generation identifier used for deduplication, and a single bounded context-window percentage between 0 and 100. OpenCode hierarchy comes from its session `parentID`; Claude Code hierarchy comes from its documented `agent_id` and parent `session_id` hook fields. Outside bounded native permission context and these narrow activity fields, NotchBot does not select prompt fields, transcripts, task subjects, task descriptions, tool commands or input/output, assistant response text, model details, or token details. Session titles and current activity appear in separate hover-queue lines and remain in memory; they are not used for notifications, permissions, cost attribution, or queue identity. Daily coolness stores a local date and aggregate completion count in `UserDefaults`. Estimated daily spend stores the local date, total, and bounded source-qualified cost baselines needed to process cumulative updates across restarts and midnight; inactive baselines are pruned. The optional cost alert additionally stores the user-entered threshold amount and a day-scoped flag recording that today's notification has been sent; the threshold is a local preference and is never sent anywhere. The Today view is the one place NotchBot writes presentation text to disk. When a session cycle reaches a terminal state, `session-timeline.json` records a stable cycle identifier, source, session identifier, optional parent-session identifier, group identifier, the same bounded session title shown in the queue, the cycle's start and end timestamps, and an optional cost. Nothing else is written: no working directory, activity description, permission data, reason, terminal detail, context usage, prompt, transcript, token count, or model. The file is mode `0600` inside the mode-`0700` support directory, holds the current day only, and is bounded to 400 entries and 64 KiB with the oldest complete parent/subagent groups trimmed first. A cost of zero means the cycle was tracked and cost nothing; an absent cost means none was observed, so a session that ran while tracking was off shows no cost rather than `$0.00`. Each cycle is charged only what it added: a session already running when NotchBot launched starts from the cumulative baseline already persisted for the daily total, so its first recorded cycle is not billed for spend NotchBot never watched accrue. Clearing a row yourself removes it from the live queue without recording it, while a cycle that already completed stays in Today. The file is deleted at the same local-midnight rollover as the daily total, when a stale day is found at startup, and when integrations are removed; turning usage and cost tracking off strips costs from the rows already recorded. Context-window percentages are never persisted: they exist only in the running app's memory, are dropped when a session is cleared or expires, are cleared immediately when usage and cost tracking is turned off, and are absent after a restart until a provider reports them again. NotchBot uses the working-directory path to display a project name and focus a terminal; it does not traverse or read arbitrary project files.
+The integrations send encrypted, authenticated lifecycle events containing source, session identifier, optional parent-session identifier, working-directory path, terminal identifier, reason, expiry, a bounded session title, a bounded current-activity description, and optional permission metadata over the local Unix datagram socket at `~/Library/Application Support/NotchBot/notchbot.sock`. Current activity is selected only from Claude's native `description` field for Bash and agent tools and OpenCode's native tool-state title; OpenCode uses provider timestamps to reject delayed title and activity updates. When usage and cost tracking is explicitly enabled, events may also contain a provider-reported estimated USD cost, an opaque OpenCode process generation identifier used for deduplication, and a single bounded context-window percentage between 0 and 100. OpenCode hierarchy comes from its session `parentID`; Claude Code hierarchy comes from its documented `agent_id` and parent `session_id` hook fields. Outside bounded native permission context and these narrow activity fields, NotchBot does not select prompt fields, transcripts, task subjects, task descriptions, tool commands or input/output, assistant response text, model details, or token details. Session titles and current activity appear in separate activity queue lines and remain in memory; they are not used for notifications, permissions, cost attribution, or queue identity. Daily coolness stores a local date and aggregate completion count in `UserDefaults`. Estimated daily spend stores the local date, total, and bounded source-qualified cost baselines needed to process cumulative updates across restarts and midnight; inactive baselines are pruned. The optional cost alert additionally stores the user-entered threshold amount and a day-scoped flag recording that today's notification has been sent; the threshold is a local preference and is never sent anywhere. The Today view is the one place NotchBot writes presentation text to disk. When a session cycle reaches a terminal state, `session-timeline.json` records a stable cycle identifier, source, session identifier, optional parent-session identifier, group identifier, the same bounded session title shown in the queue, the cycle's start and end timestamps, and an optional cost. Nothing else is written: no working directory, activity description, permission data, reason, terminal detail, context usage, prompt, transcript, token count, or model. The file is mode `0600` inside the mode-`0700` support directory, holds the current day only, and is bounded to 400 entries and 64 KiB with the oldest complete parent/subagent groups trimmed first. A cost of zero means the cycle was tracked and cost nothing; an absent cost means none was observed, so a session that ran while tracking was off shows no cost rather than `$0.00`. Each cycle is charged only what it added: a session already running when NotchBot launched starts from the cumulative baseline already persisted for the daily total, so its first recorded cycle is not billed for spend NotchBot never watched accrue. Clearing a row yourself removes it from the live queue without recording it, while a cycle that already completed stays in Today. The file is deleted at the same local-midnight rollover as the daily total, when a stale day is found at startup, and when integrations are removed; turning usage and cost tracking off strips costs from the rows already recorded. Context-window percentages are never persisted: they exist only in the running app's memory, are dropped when a session is cleared or expires, are cleared immediately when usage and cost tracking is turned off, and are absent after a restart until a provider reports them again. NotchBot uses the working-directory path to display a project name and focus a terminal; it does not traverse or read arbitrary project files.
 
 Claude Code supplies its hook JSON, and while usage and cost tracking is enabled its documented status-line JSON, to `notchbot-hook` on standard input. The decoders accept only allowlisted bounded fields, the numeric estimated session cost, and the numeric context-window percentage Claude already reports. Prompt, transcript, response, model, rate-limit, and token fields can reach the helper process in raw Claude input but are not selected, retained, or forwarded. The helper accepts at most 64 KiB, reading one additional byte only to detect overflow. The OpenCode plugin does not pass through raw events or assistant messages: it constructs an allowlisted payload and, only after opt-in, reads numeric assistant-message cost estimates and derives the context percentage itself.
 
-The two providers reach that percentage differently. Claude Code reports it directly, and NotchBot forwards the number unchanged. OpenCode does not expose a percentage, so the generated plugin calculates the same figure OpenCode's own sidebar shows: it briefly reads five numeric token counts from a completed assistant message together with the model's numeric context limit from the documented `chat.params` hook, retains only that limit and the derived percentage in plugin process memory for the session, then divides, rounds, and bounds the result to 0-100. Only the final percentage crosses into the helper and the app. The token counts, context limit, and any model or provider identity are never forwarded, logged, or persisted. The plugin sends an explicit clearing update when a session is compacted or a message is removed, so a percentage that has stopped being true is retracted rather than left on screen.
+Claude Code reports the percentage directly. With tracking enabled, OpenCode 2 uses completed steps for estimated costs and context usage. The plugin matches the current model against OpenCode's in-process model registry to obtain its context limit. It sums five numeric token counts, divides by the limit and rounds to 0–100%. Only the derived percentage and estimated cost with its deduplication identifier reach the helper. Compaction and committed reverts clear stale context usage.
 
 This figure is context used against the model's full context window, which is what both providers display. It is not a prediction of when automatic compaction will occur, because OpenCode reserves output capacity that its displayed percentage does not account for.
 
 The socket is readable and writable only by the current macOS user. This protects against other local user accounts, not other processes running as the same user: a same-user process can inspect integration files or forge local events. See [SECURITY.md](SECURITY.md) for the full threat model.
 
-NotchBot 1.0.0 is not App Sandbox enabled and requests no signing entitlements.
+NotchBot 2.0.0 is not App Sandbox enabled and requests no signing entitlements.
 
 ## License
 

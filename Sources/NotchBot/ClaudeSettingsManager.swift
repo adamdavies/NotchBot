@@ -8,6 +8,17 @@ struct ClaudeSettingsManager {
     let paths: IntegrationPaths
     let makeUUID: () -> UUID
 
+    // The native installer links to a versioned binary. Older CLIs warn on unknown hooks.
+    private var supportsInterrupt: Bool {
+        let executable = paths.homeDirectory.appendingPathComponent(".local/bin/claude")
+        guard let target = try? store.fileManager.destinationOfSymbolicLink(atPath: executable.path) else {
+            return false
+        }
+        let version = URL(fileURLWithPath: target).lastPathComponent
+        guard version.wholeMatch(of: #/[0-9]+\.[0-9]+\.[0-9]+/#) != nil else { return false }
+        return version.compare("2.1.335", options: .numeric) != .orderedAscending
+    }
+
     func updateManagedHooks(install: Bool) throws {
         let settingsURL = paths.claudeSettings
         if !install && !store.itemExists(at: settingsURL) { return }
@@ -25,7 +36,7 @@ struct ClaudeSettingsManager {
         let originalMode = try store.fileMode(at: settingsURL) ?? 0o600
         let originalSettings = try store.decodeJSONObject(originalData)
         let updatedSettings = install
-            ? ClaudeHooks.merging(into: originalSettings, hookPath: paths.installedHook.path)
+            ? ClaudeHooks.merging(into: originalSettings, hookPath: paths.installedHook.path, supportsInterrupt: supportsInterrupt)
             : ClaudeHooks.removing(from: originalSettings, hookPath: paths.installedHook.path)
         try replace(originalData: originalData, originalMode: originalMode, with: updatedSettings)
     }

@@ -13,6 +13,12 @@ extension Notification.Name {
 }
 
 struct ActivityModelNotificationDependencies {
+    // UserNotifications raises an Objective-C exception for unbundled SwiftPM executables.
+    static let center: UNUserNotificationCenter? = {
+        guard Bundle.main.bundleURL.pathExtension == "app", Bundle.main.bundleIdentifier != nil else { return nil }
+        return .current()
+    }()
+
     var send: @MainActor (_ identifier: String, _ title: String, _ body: String) -> Void
     var resolve: @MainActor (_ identifier: String) -> Void
 
@@ -22,15 +28,15 @@ struct ActivityModelNotificationDependencies {
             content.title = title
             content.body = body
             content.sound = .default
-            UNUserNotificationCenter.current().add(UNNotificationRequest(
+            center?.add(UNNotificationRequest(
                 identifier: identifier,
                 content: content,
                 trigger: nil
             ))
         },
         resolve: { identifier in
-            UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: [identifier])
-            UNUserNotificationCenter.current().removeDeliveredNotifications(withIdentifiers: [identifier])
+            center?.removePendingNotificationRequests(withIdentifiers: [identifier])
+            center?.removeDeliveredNotifications(withIdentifiers: [identifier])
         }
     )
 }
@@ -40,6 +46,8 @@ final class ActivityModel: ObservableObject {
     @Published private(set) var robotState: RobotState = .idle
     @Published private(set) var primarySession: SessionActivity?
     @Published private(set) var attentionSequence = 0
+    private(set) var notifiedSession: SessionKey?
+    @Published private(set) var previewSleeping = false
     @Published private(set) var activeAgentCount = 0
     @Published private(set) var waitingAgentCount = 0
     @Published private(set) var previewState: RobotState?
@@ -149,16 +157,6 @@ final class ActivityModel: ObservableObject {
 
     var displayedCoolnessTier: CoolnessTier {
         previewCoolnessTier ?? coolnessTier
-    }
-
-    var displayedAgentCount: Int {
-        guard let previewState else { return activeAgentCount }
-        return previewState == .idle ? 0 : 1
-    }
-
-    var displayedWaitingAgentCount: Int {
-        guard let previewState else { return waitingAgentCount }
-        return previewState == .attention ? 1 : 0
     }
 
     var isPreviewing: Bool {
@@ -277,6 +275,7 @@ final class ActivityModel: ObservableObject {
         }
 
         if change.shouldNotify {
+            notifiedSession = sessionKey
             attentionSequence += 1
             sendNotification(for: event)
         }
@@ -285,7 +284,40 @@ final class ActivityModel: ObservableObject {
         }
     }
 
-    func setPreviewState(_ state: RobotState?) {
+    struct Alert: Equatable {
+        let key: SessionKey
+        let timestamp: Date
+        let request: AgentPendingRequest?
+        let completion: Bool
+    }
+
+    var presentedAlert: Alert? {
+        guard previewState == nil, robotState == .attention,
+              let session = activeSessions.first(where: { $0.state == .attention && !$0.isCompletion })
+                ?? primarySession else { return nil }
+        let request = reducer.nextAlertRequest(in: session)
+        return Alert(key: session.key, timestamp: request?.openedAt ?? session.providerUpdatedAt,
+                     request: request, completion: session.isCompletion)
+    }
+
+    func acknowledgeAfterTimeout(_ alert: Alert?, timeout: AlertTimeout) async {
+        guard let alert, timeout != .never else { return }
+        do {
+            try await sleep(UInt64(timeout.rawValue) * 1_000_000_000)
+        } catch { return }
+        guard !Task.isCancelled else { return }
+        acknowledgePresented(alert)
+    }
+
+    func acknowledgePresented(_ alert: Alert?) {
+        guard let alert, presentedAlert == alert,
+              let session = activeSessions.first(where: { $0.key == alert.key }) else { return }
+        expiryTasks.removeValue(forKey: alert.key)?.cancel()
+        publish(reducer.acknowledgeAttention(source: session.source, sessionID: session.sessionID, only: alert.request))
+    }
+
+    func setPreviewState(_ state: RobotState?, sleeping: Bool = false) {
+        previewSleeping = sleeping
         previewState = state
     }
 
@@ -294,17 +326,8 @@ final class ActivityModel: ObservableObject {
     }
 
     func cancelPreview() {
-        previewState = nil
+        setPreviewState(nil)
         previewCoolnessTier = nil
-    }
-
-    func focusPrimaryTerminal() {
-        guard let primarySession else {
-            focusMostRecentTerminal()
-            return
-        }
-        acknowledgeAttention(for: primarySession)
-        focusTerminal(for: primarySession)
     }
 
     func focusTerminal(for session: SessionActivity) {
@@ -344,7 +367,8 @@ final class ActivityModel: ObservableObject {
     }
 
     func respond(to permission: AgentPermissionRequest, for session: SessionActivity, with decision: AgentPermissionDecision) {
-        guard session.permission?.responseToken == permission.responseToken else { return }
+        guard reducer.activity(source: session.source, sessionID: session.sessionID)?.permission == permission,
+              decision != .alwaysAllow || permission.canAlwaysAllow else { return }
         let response = AgentPermissionResponse(responseToken: permission.responseToken, decision: decision)
         guard (try? UnixDatagramClient.send(response)) != nil else { return }
         let change = reducer.markPermissionSubmitted(
@@ -356,7 +380,7 @@ final class ActivityModel: ObservableObject {
     }
 
     func requestNotificationPermission() {
-        UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound]) { [weak self] _, _ in
+        ActivityModelNotificationDependencies.center?.requestAuthorization(options: [.alert, .sound]) { [weak self] _, _ in
             Task { @MainActor in
                 self?.refreshNotificationStatus()
             }
@@ -364,7 +388,7 @@ final class ActivityModel: ObservableObject {
     }
 
     func refreshNotificationStatus() {
-        UNUserNotificationCenter.current().getNotificationSettings { [weak self] settings in
+        ActivityModelNotificationDependencies.center?.getNotificationSettings { [weak self] settings in
             Task { @MainActor in
                 self?.notificationAuthorizationStatus = settings.authorizationStatus
             }

@@ -7,6 +7,22 @@ struct NotchGeometry {
     let coverageHeight: CGFloat
     let hasPhysicalNotch: Bool
 
+    var notch: NSRect {
+        NSRect(x: originX, y: screenFrame.maxY - coverageHeight, width: width, height: coverageHeight)
+    }
+
+    var islandFrame: NSRect {
+        let spread = min(160, max(38, (screenFrame.width - width) / 2))
+        return NSRect(x: originX - spread, y: notch.minY - 42,
+                      width: width + 2 * spread, height: coverageHeight + 42)
+    }
+
+    func cardFrame(height: CGFloat) -> NSRect {
+        let w = min(426, screenFrame.width - 16)
+        let x = min(max(screenFrame.minX + 8, notch.midX - w / 2), screenFrame.maxX - w - 8)
+        return NSRect(x: x, y: notch.minY - 12 - height, width: w, height: height)
+    }
+
     static func hasPhysicalNotch(screen: NSScreen) -> Bool {
         guard
             let leftArea = screen.auxiliaryTopLeftArea,
@@ -27,6 +43,9 @@ struct NotchGeometry {
         return min(max(0, menuBarHeight), screenFrame.height)
     }
 
+}
+
+extension NotchGeometry {
     init(screen: NSScreen) {
         screenFrame = screen.frame
         let scale = max(1, screen.backingScaleFactor)

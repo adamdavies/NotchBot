@@ -59,6 +59,11 @@ else
   exit 1
 fi
 
+if [[ "$(xcrun --sdk macosx --show-sdk-version | cut -d. -f1)" -lt 26 ]]; then
+  echo "Building NotchBot with Liquid Glass requires the macOS 26 SDK or newer. Select Xcode 26+ with DEVELOPER_DIR." >&2
+  exit 1
+fi
+
 swift build --package-path "$ROOT" -c release
 BIN_DIR="$(swift build --package-path "$ROOT" -c release --show-bin-path)"
 swift "$ROOT/Tools/generate-app-icon.swift"
@@ -66,8 +71,7 @@ mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Helpers" "$APP/Contents/Resources"
 cp "$ROOT/Packaging/Info.plist" "$APP/Contents/Info.plist"
 cp "$BIN_DIR/NotchBot" "$APP/Contents/MacOS/NotchBot"
 cp "$BIN_DIR/notchbot-hook" "$APP/Contents/Helpers/notchbot-hook"
-cp "$ROOT/Sources/NotchBot/Resources/RobotAtlas.png" "$APP/Contents/Resources/RobotAtlas.png"
-cp "$ROOT/Sources/NotchBot/Resources/RobotAtlas.json" "$APP/Contents/Resources/RobotAtlas.json"
+cp -R "$ROOT/Sources/NotchBot/Resources/Sprites" "$APP/Contents/Resources/"
 cp "$ROOT/Packaging/NotchBot.icns" "$APP/Contents/Resources/NotchBot.icns"
 
 codesign "${SIGN_ARGS[@]}" "$APP/Contents/Helpers/notchbot-hook"

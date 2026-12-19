@@ -1,237 +1,53 @@
 import NotchBotCore
 import SwiftUI
 
-/// Panel geometry for the Today page, following `Design/NotchBot Today.dc.html`.
-///
-/// The view and `DisplayPanelController` both size themselves from here. They used to be able to
-/// disagree, and a panel frame that is shorter than its content clips the last row.
-enum TodayLayout {
-    static let headerHeight: CGFloat = 42
-    /// 12 top inset + 56 chart + 2 + 11 label row + 8 bottom inset.
-    static let chartSectionHeight: CGFloat = 89
-    static let emptyStateHeight: CGFloat = 64
-    /// The mockup's `max-height: 360px` scroll region.
-    static let maximumScrollHeight: CGFloat = 360
-
-    static let groupVerticalPadding: CGFloat = 14
-    static let rowSpacing: CGFloat = 3
-    static let titleLineHeight: CGFloat = 16
-    static let detailLineHeight: CGFloat = 14
-    static let subagentTopMargin: CGFloat = 6
-    static let subagentTitleLineHeight: CGFloat = 15
-    static let subagentDetailLineHeight: CGFloat = 13
-
-    /// Mirrors how `TodayGroupRow` composes: 14pt padding, title line, 3pt gap, timing line, 14pt
-    /// padding, then per subagent a 3pt column gap plus its 6pt top margin, title line, 3pt gap, and
-    /// timing line. Kept exact rather than generous, so a group's frame matches what it draws.
-    static func groupHeight(_ group: SessionTimelineGroup) -> CGFloat {
-        let parent = groupVerticalPadding * 2 + titleLineHeight + rowSpacing + detailLineHeight
-        let subagent = rowSpacing + subagentTopMargin
-            + subagentTitleLineHeight + rowSpacing + subagentDetailLineHeight
-        return parent + CGFloat(group.subagents.count) * subagent
-    }
-
-    static func scrollHeight(for groups: [SessionTimelineGroup]) -> CGFloat {
-        guard !groups.isEmpty else { return emptyStateHeight }
-        let content = groups.reduce(CGFloat(0)) { $0 + groupHeight($1) + 1 }
-        return min(maximumScrollHeight, content)
-    }
-
-    static func height(for groups: [SessionTimelineGroup], showsChart: Bool) -> CGFloat {
-        headerHeight + 1
-            + (showsChart ? chartSectionHeight + 1 : 0)
-            + scrollHeight(for: groups)
-            + QueueProgressFooter.height
-    }
-}
-
 struct TodayView: View {
-    @ObservedObject var model: ActivityModel
-    @ObservedObject var navigation: PanelNavigationModel
-    let onHoverChanged: (Bool) -> Void
-
-    private var groups: [SessionTimelineGroup] { model.completedSessionsToday }
-
-    private var chart: TodaySpendChartData? {
-        TodaySpendChartData(groups: groups, now: Date())
-    }
+    let groups: [SessionTimelineGroup]
 
     var body: some View {
-        VStack(spacing: 0) {
-            header
-
-            Divider().overlay(.white.opacity(0.07))
-
-            if let chart {
-                TodaySpendChartView(data: chart)
-                Divider().overlay(.white.opacity(0.07))
-            }
-
-            if groups.isEmpty {
-                Text("No sessions have finished today yet.")
-                    .font(.system(size: 11.5, design: .rounded))
-                    .foregroundStyle(.white.opacity(0.58))
-                    .frame(
-                        maxWidth: .infinity,
-                        maxHeight: .infinity,
-                        alignment: .topLeading
-                    )
-                    .padding(.horizontal, 18)
-                    .padding(.top, 14)
-                    .frame(height: TodayLayout.emptyStateHeight)
-            } else {
-                ScrollView {
-                    LazyVStack(spacing: 0) {
-                        ForEach(Array(groups.enumerated()), id: \.element.id) { index, group in
-                            TodayGroupRow(group: group)
-                                .frame(height: TodayLayout.groupHeight(group))
-
-                            if index < groups.count - 1 {
-                                Divider().overlay(.white.opacity(0.05))
-                            }
-                        }
-                    }
-                }
-                .frame(height: TodayLayout.scrollHeight(for: groups))
-            }
-
-            QueueProgressFooter(model: model, navigation: navigation)
+        if groups.isEmpty {
+            Text("No completed sessions today").padding(.vertical, 26)
         }
-        .frame(width: 420, height: TodayLayout.height(for: groups, showsChart: chart != nil))
-        .background(cardBackground)
-        .contentShape(Rectangle())
-        .onHover(perform: onHoverChanged)
+        if let chart = TodaySpendChartData(groups: groups, now: Date()) {
+            VStack(spacing: 4) {
+                Canvas { context, size in
+                    context.scaleBy(x: size.width / TodaySpendChartData.width, y: 1)
+                    var path = Path()
+                    path.addLines(chart.linePoints)
+                    context.stroke(path, with: .color(.mint), lineWidth: 2)
+                }.frame(height: TodaySpendChartData.height)
+                HStack {
+                    ForEach(chart.axisLabels.indices, id: \.self) { i in
+                        if i > 0 { Spacer() }
+                        Text(chart.axisLabels[i])
+                    }
+                }.font(.caption).foregroundStyle(Color.panelDetail)
+            }
+            .padding(.horizontal, 20).padding(.bottom, 10)
+            .accessibilityElement(children: .ignore).accessibilityLabel("Cumulative spend today")
+        }
+        ForEach(groups) { group in
+            Divider().padding(.horizontal, 20)
+            row(group.parent)
+            ForEach(group.subagents) { child in row(child).padding(.leading, 20) }
+        }
     }
 
-    private var header: some View {
-        HStack(spacing: 10) {
-            Button {
-                navigation.select(.queue)
-            } label: {
-                Image(systemName: "chevron.left")
-                    .font(.system(size: 9, weight: .semibold))
-                    .frame(width: 22, height: 22)
-                    .background(Circle().fill(Color.white.opacity(0.07)))
+    private func row(_ session: CompletedSession) -> some View {
+        HStack {
+            Image(systemName: session.isSubagent ? "arrow.turn.down.right" : "checkmark.circle")
+                .foregroundStyle(.mint)
+            VStack(alignment: .leading, spacing: 4) {
+                Text(TodayFormatter.title(for: session)).fontWeight(.medium)
+                Text("\(TodayFormatter.sourceName(session.source)) · \(TodayFormatter.timing(for: session))")
+                    .font(.callout).foregroundStyle(Color.panelDetail)
             }
-            .buttonStyle(.plain)
-            .foregroundStyle(.white.opacity(0.75))
-            .accessibilityLabel("Back to the queue")
-            .help("Back to the queue")
-
-            Text("Today")
-                .font(.system(size: 14, weight: .bold, design: .rounded))
-                .foregroundStyle(.white.opacity(0.95))
-
             Spacer()
-
-            Text("\(model.todayCompletedRowCount) completed")
-                .font(.system(size: 11, design: .rounded))
-                .foregroundStyle(.white.opacity(0.45))
-                .fixedSize()
+            Text(TodayFormatter.cost(for: session)).font(.callout).foregroundStyle(Color.panelDetail)
         }
-        .padding(.horizontal, 18)
-        .frame(height: TodayLayout.headerHeight)
-    }
-
-    private var cardBackground: some View {
-        RoundedRectangle(cornerRadius: 22)
-            .fill(Color(red: 0.06, green: 0.06, blue: 0.067).opacity(0.94))
-            .overlay {
-                RoundedRectangle(cornerRadius: 22)
-                    .stroke(Color.white.opacity(0.08), lineWidth: 1)
-            }
-            .shadow(color: .black.opacity(0.45), radius: 25, y: 20)
-    }
-}
-
-private struct TodayGroupRow: View {
-    let group: SessionTimelineGroup
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: TodayLayout.rowSpacing) {
-            HStack(spacing: 8) {
-                Text(TodayFormatter.title(for: group.parent))
-                    .font(.system(size: 13, weight: .semibold, design: .rounded))
-                    .foregroundStyle(.white.opacity(0.95))
-                    .lineLimit(1)
-
-                SourceBadge(source: group.parent.source, prominent: true)
-
-                Spacer(minLength: 8)
-
-                Text(TodayFormatter.cost(for: group.parent))
-                    .font(.system(size: 10, design: .rounded))
-                    .foregroundStyle(.white.opacity(0.32))
-                    .fixedSize()
-            }
-            .frame(height: TodayLayout.titleLineHeight)
-
-            Text(TodayFormatter.timing(for: group.parent))
-                .font(.system(size: 11, design: .rounded))
-                .foregroundStyle(.white.opacity(0.5))
-                .lineLimit(1)
-                .frame(height: TodayLayout.detailLineHeight)
-
-            ForEach(group.subagents) { subagent in
-                VStack(alignment: .leading, spacing: TodayLayout.rowSpacing) {
-                    HStack(spacing: 8) {
-                        Text(TodayFormatter.title(for: subagent))
-                            .font(.system(size: 12, design: .rounded))
-                            .foregroundStyle(.white.opacity(0.78))
-                            .lineLimit(1)
-
-                        SourceBadge(source: subagent.source, prominent: false)
-
-                        Spacer(minLength: 8)
-
-                        Text(TodayFormatter.cost(for: subagent))
-                            .font(.system(size: 10, design: .rounded))
-                            .foregroundStyle(.white.opacity(0.3))
-                            .fixedSize()
-                    }
-                    .frame(height: TodayLayout.subagentTitleLineHeight)
-                    .padding(.leading, 10)
-                    .overlay(alignment: .leading) {
-                        Rectangle()
-                            .fill(Color.white.opacity(0.1))
-                            .frame(width: 1)
-                    }
-
-                    Text(TodayFormatter.timing(for: subagent))
-                        .font(.system(size: 10, design: .rounded))
-                        .foregroundStyle(.white.opacity(0.42))
-                        .lineLimit(1)
-                        .frame(height: TodayLayout.subagentDetailLineHeight)
-                        .padding(.leading, 32)
-                }
-                .padding(.leading, 14)
-                // The mockup's `margin-top: 6px` sits on top of the column's `gap: 3px`, so the
-                // separation is 9pt and `groupHeight` charges `subagentTopMargin + rowSpacing`.
-                .padding(.top, TodayLayout.subagentTopMargin)
-            }
-        }
-        .padding(.horizontal, 18)
-        .padding(.vertical, TodayLayout.groupVerticalPadding)
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .lineLimit(1)
+        .padding(.horizontal, 20).padding(.vertical, 10)
         .accessibilityElement(children: .combine)
-    }
-}
-
-private struct SourceBadge: View {
-    let source: AgentSource
-    let prominent: Bool
-
-    var body: some View {
-        Text(TodayFormatter.sourceName(source))
-            .font(.system(size: 9, weight: .bold, design: .rounded))
-            .foregroundStyle(.white.opacity(prominent ? 0.6 : 0.48))
-            .padding(.horizontal, 5)
-            .padding(.vertical, 2)
-            .background(
-                RoundedRectangle(cornerRadius: 5)
-                    .fill(Color.white.opacity(prominent ? 0.07 : 0.06))
-            )
-            .fixedSize()
     }
 }
 
@@ -305,53 +121,6 @@ struct TodaySpendChartData: Equatable {
         let hour = calendar.component(.hour, from: date)
         let display = hour % 12 == 0 ? 12 : hour % 12
         return "\(display)\(hour < 12 ? "am" : "pm")"
-    }
-}
-
-private struct TodaySpendChartView: View {
-    let data: TodaySpendChartData
-
-    private static let stroke = Color(red: 0.298, green: 0.620, blue: 0.637)
-
-    var body: some View {
-        VStack(spacing: 2) {
-            ZStack {
-                path(data.areaPoints, closed: true)
-                    .fill(Self.stroke.opacity(0.12))
-                path(data.linePoints, closed: false)
-                    .stroke(
-                        Self.stroke,
-                        style: StrokeStyle(lineWidth: 1.5, lineCap: .round, lineJoin: .round)
-                    )
-            }
-            .frame(width: TodaySpendChartData.width, height: TodaySpendChartData.height)
-
-            HStack(spacing: 0) {
-                ForEach(Array(data.axisLabels.enumerated()), id: \.offset) { index, label in
-                    Text(label)
-                        .font(.system(size: 9, design: .rounded))
-                        .foregroundStyle(.white.opacity(0.35))
-                        .fixedSize()
-                    if index < data.axisLabels.count - 1 { Spacer(minLength: 0) }
-                }
-            }
-            .frame(height: 11)
-        }
-        .padding(.horizontal, 18)
-        .padding(.top, 12)
-        .padding(.bottom, 8)
-        .frame(height: TodayLayout.chartSectionHeight)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Cumulative spend today")
-    }
-
-    private func path(_ points: [CGPoint], closed: Bool) -> Path {
-        var path = Path()
-        guard let first = points.first else { return path }
-        path.move(to: first)
-        for point in points.dropFirst() { path.addLine(to: point) }
-        if closed { path.closeSubpath() }
-        return path
     }
 }
 

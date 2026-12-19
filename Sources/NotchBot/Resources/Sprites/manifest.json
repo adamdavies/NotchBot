@@ -1,0 +1,505 @@
+{
+  "columns": 8,
+  "fps": 20,
+  "clips": {
+    "Idle": {
+      "width": 112,
+      "height": 119,
+      "frames": 64,
+      "loop": true,
+      "surface": "panel"
+    },
+    "Working": {
+      "width": 112,
+      "height": 119,
+      "frames": 64,
+      "loop": true,
+      "surface": "panel"
+    },
+    "Sleeping": {
+      "width": 112,
+      "height": 119,
+      "frames": 64,
+      "loop": true,
+      "surface": "panel"
+    },
+    "Level up": {
+      "width": 112,
+      "height": 135,
+      "frames": 40,
+      "loop": false,
+      "surface": "panel",
+      "offsetY": -16
+    },
+    "Petting": {
+      "width": 112,
+      "height": 119,
+      "frames": 64,
+      "loop": true,
+      "surface": "panel",
+      "base": "Idle"
+    },
+    "Working petting": {
+      "width": 112,
+      "height": 119,
+      "frames": 64,
+      "loop": true,
+      "surface": "panel",
+      "base": "Working"
+    },
+    "Sleeping petting": {
+      "width": 112,
+      "height": 119,
+      "frames": 64,
+      "loop": true,
+      "surface": "panel",
+      "base": "Sleeping"
+    },
+    "Level up petting": {
+      "width": 112,
+      "height": 135,
+      "frames": 40,
+      "loop": false,
+      "surface": "panel",
+      "offsetY": -16,
+      "base": "Level up"
+    },
+    "Wave": {
+      "width": 84,
+      "height": 84,
+      "frames": 61,
+      "loop": false,
+      "surface": "right",
+      "edge": 29
+    },
+    "Success": {
+      "width": 84,
+      "height": 84,
+      "frames": 61,
+      "loop": false,
+      "surface": "right",
+      "edge": 29
+    },
+    "Hold": {
+      "width": 84,
+      "height": 84,
+      "frames": 64,
+      "loop": true,
+      "surface": "right",
+      "edge": 29
+    },
+    "Hover": {
+      "width": 104,
+      "height": 104,
+      "frames": 81,
+      "loop": false,
+      "surface": "bottom",
+      "edge": 36,
+      "loopStart": 10,
+      "loopEndExclusive": 74
+    }
+  },
+  "costumes": [
+    {
+      "pet": "Robot",
+      "tier": 0,
+      "christmas": false,
+      "files": {
+        "Idle": "robot/tier-0/idle.webp",
+        "Working": "robot/tier-0/working.webp",
+        "Sleeping": "robot/tier-0/sleeping.webp",
+        "Level up": "robot/tier-0/level-up.webp",
+        "Petting": "robot/tier-0/petting.webp",
+        "Working petting": "robot/tier-0/working-petting.webp",
+        "Sleeping petting": "robot/tier-0/sleeping-petting.webp",
+        "Level up petting": "robot/tier-0/level-up-petting.webp",
+        "Wave": "robot/tier-0/wave.webp",
+        "Success": "robot/tier-0/success.webp",
+        "Hold": "robot/tier-0/hold.webp",
+        "Hover": "robot/tier-0/hover.webp"
+      }
+    },
+    {
+      "pet": "Robot",
+      "tier": 1,
+      "christmas": false,
+      "files": {
+        "Idle": "robot/tier-1/idle.webp",
+        "Working": "robot/tier-1/working.webp",
+        "Sleeping": "robot/tier-1/sleeping.webp",
+        "Level up": "robot/tier-1/level-up.webp",
+        "Petting": "robot/tier-1/petting.webp",
+        "Working petting": "robot/tier-1/working-petting.webp",
+        "Sleeping petting": "robot/tier-1/sleeping-petting.webp",
+        "Level up petting": "robot/tier-1/level-up-petting.webp",
+        "Wave": "robot/tier-1/wave.webp",
+        "Success": "robot/tier-1/success.webp",
+        "Hold": "robot/tier-1/hold.webp",
+        "Hover": "robot/tier-1/hover.webp"
+      }
+    },
+    {
+      "pet": "Robot",
+      "tier": 2,
+      "christmas": false,
+      "files": {
+        "Idle": "robot/tier-2/idle.webp",
+        "Working": "robot/tier-2/working.webp",
+        "Sleeping": "robot/tier-2/sleeping.webp",
+        "Level up": "robot/tier-2/level-up.webp",
+        "Petting": "robot/tier-2/petting.webp",
+        "Working petting": "robot/tier-2/working-petting.webp",
+        "Sleeping petting": "robot/tier-2/sleeping-petting.webp",
+        "Level up petting": "robot/tier-2/level-up-petting.webp",
+        "Wave": "robot/tier-2/wave.webp",
+        "Success": "robot/tier-2/success.webp",
+        "Hold": "robot/tier-2/hold.webp",
+        "Hover": "robot/tier-2/hover.webp"
+      }
+    },
+    {
+      "pet": "Robot",
+      "tier": 3,
+      "christmas": false,
+      "files": {
+        "Idle": "robot/tier-3/idle.webp",
+        "Working": "robot/tier-3/working.webp",
+        "Sleeping": "robot/tier-3/sleeping.webp",
+        "Level up": "robot/tier-3/level-up.webp",
+        "Petting": "robot/tier-3/petting.webp",
+        "Working petting": "robot/tier-3/working-petting.webp",
+        "Sleeping petting": "robot/tier-3/sleeping-petting.webp",
+        "Level up petting": "robot/tier-3/level-up-petting.webp",
+        "Wave": "robot/tier-3/wave.webp",
+        "Success": "robot/tier-3/success.webp",
+        "Hold": "robot/tier-3/hold.webp",
+        "Hover": "robot/tier-3/hover.webp"
+      }
+    },
+    {
+      "pet": "Robot",
+      "tier": 3,
+      "christmas": true,
+      "files": {
+        "Idle": "robot/tier-3-christmas/idle.webp",
+        "Working": "robot/tier-3-christmas/working.webp",
+        "Sleeping": "robot/tier-3-christmas/sleeping.webp",
+        "Level up": "robot/tier-3-christmas/level-up.webp",
+        "Petting": "robot/tier-3-christmas/petting.webp",
+        "Working petting": "robot/tier-3-christmas/working-petting.webp",
+        "Sleeping petting": "robot/tier-3-christmas/sleeping-petting.webp",
+        "Level up petting": "robot/tier-3-christmas/level-up-petting.webp",
+        "Wave": "robot/tier-3-christmas/wave.webp",
+        "Success": "robot/tier-3-christmas/success.webp",
+        "Hold": "robot/tier-3-christmas/hold.webp",
+        "Hover": "robot/tier-3-christmas/hover.webp"
+      }
+    },
+    {
+      "pet": "Robot",
+      "tier": 4,
+      "christmas": false,
+      "files": {
+        "Idle": "robot/tier-4/idle.webp",
+        "Working": "robot/tier-4/working.webp",
+        "Sleeping": "robot/tier-4/sleeping.webp",
+        "Level up": "robot/tier-4/level-up.webp",
+        "Petting": "robot/tier-4/petting.webp",
+        "Working petting": "robot/tier-4/working-petting.webp",
+        "Sleeping petting": "robot/tier-4/sleeping-petting.webp",
+        "Level up petting": "robot/tier-4/level-up-petting.webp",
+        "Wave": "robot/tier-4/wave.webp",
+        "Success": "robot/tier-4/success.webp",
+        "Hold": "robot/tier-4/hold.webp",
+        "Hover": "robot/tier-4/hover.webp"
+      }
+    },
+    {
+      "pet": "Robot",
+      "tier": 4,
+      "christmas": true,
+      "files": {
+        "Idle": "robot/tier-4-christmas/idle.webp",
+        "Working": "robot/tier-4-christmas/working.webp",
+        "Sleeping": "robot/tier-4-christmas/sleeping.webp",
+        "Level up": "robot/tier-4-christmas/level-up.webp",
+        "Petting": "robot/tier-4-christmas/petting.webp",
+        "Working petting": "robot/tier-4-christmas/working-petting.webp",
+        "Sleeping petting": "robot/tier-4-christmas/sleeping-petting.webp",
+        "Level up petting": "robot/tier-4-christmas/level-up-petting.webp",
+        "Wave": "robot/tier-4-christmas/wave.webp",
+        "Success": "robot/tier-4-christmas/success.webp",
+        "Hold": "robot/tier-4-christmas/hold.webp",
+        "Hover": "robot/tier-4-christmas/hover.webp"
+      }
+    },
+    {
+      "pet": "Cat",
+      "tier": 0,
+      "christmas": false,
+      "files": {
+        "Idle": "cat/tier-0/idle.webp",
+        "Working": "cat/tier-0/working.webp",
+        "Sleeping": "cat/tier-0/sleeping.webp",
+        "Level up": "cat/tier-0/level-up.webp",
+        "Petting": "cat/tier-0/petting.webp",
+        "Working petting": "cat/tier-0/working-petting.webp",
+        "Sleeping petting": "cat/tier-0/sleeping-petting.webp",
+        "Level up petting": "cat/tier-0/level-up-petting.webp",
+        "Wave": "cat/tier-0/wave.webp",
+        "Success": "cat/tier-0/success.webp",
+        "Hold": "cat/tier-0/hold.webp",
+        "Hover": "cat/tier-0/hover.webp"
+      }
+    },
+    {
+      "pet": "Cat",
+      "tier": 1,
+      "christmas": false,
+      "files": {
+        "Idle": "cat/tier-1/idle.webp",
+        "Working": "cat/tier-1/working.webp",
+        "Sleeping": "cat/tier-1/sleeping.webp",
+        "Level up": "cat/tier-1/level-up.webp",
+        "Petting": "cat/tier-1/petting.webp",
+        "Working petting": "cat/tier-1/working-petting.webp",
+        "Sleeping petting": "cat/tier-1/sleeping-petting.webp",
+        "Level up petting": "cat/tier-1/level-up-petting.webp",
+        "Wave": "cat/tier-1/wave.webp",
+        "Success": "cat/tier-1/success.webp",
+        "Hold": "cat/tier-1/hold.webp",
+        "Hover": "cat/tier-1/hover.webp"
+      }
+    },
+    {
+      "pet": "Cat",
+      "tier": 2,
+      "christmas": false,
+      "files": {
+        "Idle": "cat/tier-2/idle.webp",
+        "Working": "cat/tier-2/working.webp",
+        "Sleeping": "cat/tier-2/sleeping.webp",
+        "Level up": "cat/tier-2/level-up.webp",
+        "Petting": "cat/tier-2/petting.webp",
+        "Working petting": "cat/tier-2/working-petting.webp",
+        "Sleeping petting": "cat/tier-2/sleeping-petting.webp",
+        "Level up petting": "cat/tier-2/level-up-petting.webp",
+        "Wave": "cat/tier-2/wave.webp",
+        "Success": "cat/tier-2/success.webp",
+        "Hold": "cat/tier-2/hold.webp",
+        "Hover": "cat/tier-2/hover.webp"
+      }
+    },
+    {
+      "pet": "Cat",
+      "tier": 3,
+      "christmas": false,
+      "files": {
+        "Idle": "cat/tier-3/idle.webp",
+        "Working": "cat/tier-3/working.webp",
+        "Sleeping": "cat/tier-3/sleeping.webp",
+        "Level up": "cat/tier-3/level-up.webp",
+        "Petting": "cat/tier-3/petting.webp",
+        "Working petting": "cat/tier-3/working-petting.webp",
+        "Sleeping petting": "cat/tier-3/sleeping-petting.webp",
+        "Level up petting": "cat/tier-3/level-up-petting.webp",
+        "Wave": "cat/tier-3/wave.webp",
+        "Success": "cat/tier-3/success.webp",
+        "Hold": "cat/tier-3/hold.webp",
+        "Hover": "cat/tier-3/hover.webp"
+      }
+    },
+    {
+      "pet": "Cat",
+      "tier": 3,
+      "christmas": true,
+      "files": {
+        "Idle": "cat/tier-3-christmas/idle.webp",
+        "Working": "cat/tier-3-christmas/working.webp",
+        "Sleeping": "cat/tier-3-christmas/sleeping.webp",
+        "Level up": "cat/tier-3-christmas/level-up.webp",
+        "Petting": "cat/tier-3-christmas/petting.webp",
+        "Working petting": "cat/tier-3-christmas/working-petting.webp",
+        "Sleeping petting": "cat/tier-3-christmas/sleeping-petting.webp",
+        "Level up petting": "cat/tier-3-christmas/level-up-petting.webp",
+        "Wave": "cat/tier-3-christmas/wave.webp",
+        "Success": "cat/tier-3-christmas/success.webp",
+        "Hold": "cat/tier-3-christmas/hold.webp",
+        "Hover": "cat/tier-3-christmas/hover.webp"
+      }
+    },
+    {
+      "pet": "Cat",
+      "tier": 4,
+      "christmas": false,
+      "files": {
+        "Idle": "cat/tier-4/idle.webp",
+        "Working": "cat/tier-4/working.webp",
+        "Sleeping": "cat/tier-4/sleeping.webp",
+        "Level up": "cat/tier-4/level-up.webp",
+        "Petting": "cat/tier-4/petting.webp",
+        "Working petting": "cat/tier-4/working-petting.webp",
+        "Sleeping petting": "cat/tier-4/sleeping-petting.webp",
+        "Level up petting": "cat/tier-4/level-up-petting.webp",
+        "Wave": "cat/tier-4/wave.webp",
+        "Success": "cat/tier-4/success.webp",
+        "Hold": "cat/tier-4/hold.webp",
+        "Hover": "cat/tier-4/hover.webp"
+      }
+    },
+    {
+      "pet": "Cat",
+      "tier": 4,
+      "christmas": true,
+      "files": {
+        "Idle": "cat/tier-4-christmas/idle.webp",
+        "Working": "cat/tier-4-christmas/working.webp",
+        "Sleeping": "cat/tier-4-christmas/sleeping.webp",
+        "Level up": "cat/tier-4-christmas/level-up.webp",
+        "Petting": "cat/tier-4-christmas/petting.webp",
+        "Working petting": "cat/tier-4-christmas/working-petting.webp",
+        "Sleeping petting": "cat/tier-4-christmas/sleeping-petting.webp",
+        "Level up petting": "cat/tier-4-christmas/level-up-petting.webp",
+        "Wave": "cat/tier-4-christmas/wave.webp",
+        "Success": "cat/tier-4-christmas/success.webp",
+        "Hold": "cat/tier-4-christmas/hold.webp",
+        "Hover": "cat/tier-4-christmas/hover.webp"
+      }
+    },
+    {
+      "pet": "Boxer",
+      "tier": 0,
+      "christmas": false,
+      "files": {
+        "Idle": "boxer/tier-0/idle.webp",
+        "Working": "boxer/tier-0/working.webp",
+        "Sleeping": "boxer/tier-0/sleeping.webp",
+        "Level up": "boxer/tier-0/level-up.webp",
+        "Petting": "boxer/tier-0/petting.webp",
+        "Working petting": "boxer/tier-0/working-petting.webp",
+        "Sleeping petting": "boxer/tier-0/sleeping-petting.webp",
+        "Level up petting": "boxer/tier-0/level-up-petting.webp",
+        "Wave": "boxer/tier-0/wave.webp",
+        "Success": "boxer/tier-0/success.webp",
+        "Hold": "boxer/tier-0/hold.webp",
+        "Hover": "boxer/tier-0/hover.webp"
+      }
+    },
+    {
+      "pet": "Boxer",
+      "tier": 1,
+      "christmas": false,
+      "files": {
+        "Idle": "boxer/tier-1/idle.webp",
+        "Working": "boxer/tier-1/working.webp",
+        "Sleeping": "boxer/tier-1/sleeping.webp",
+        "Level up": "boxer/tier-1/level-up.webp",
+        "Petting": "boxer/tier-1/petting.webp",
+        "Working petting": "boxer/tier-1/working-petting.webp",
+        "Sleeping petting": "boxer/tier-1/sleeping-petting.webp",
+        "Level up petting": "boxer/tier-1/level-up-petting.webp",
+        "Wave": "boxer/tier-1/wave.webp",
+        "Success": "boxer/tier-1/success.webp",
+        "Hold": "boxer/tier-1/hold.webp",
+        "Hover": "boxer/tier-1/hover.webp"
+      }
+    },
+    {
+      "pet": "Boxer",
+      "tier": 2,
+      "christmas": false,
+      "files": {
+        "Idle": "boxer/tier-2/idle.webp",
+        "Working": "boxer/tier-2/working.webp",
+        "Sleeping": "boxer/tier-2/sleeping.webp",
+        "Level up": "boxer/tier-2/level-up.webp",
+        "Petting": "boxer/tier-2/petting.webp",
+        "Working petting": "boxer/tier-2/working-petting.webp",
+        "Sleeping petting": "boxer/tier-2/sleeping-petting.webp",
+        "Level up petting": "boxer/tier-2/level-up-petting.webp",
+        "Wave": "boxer/tier-2/wave.webp",
+        "Success": "boxer/tier-2/success.webp",
+        "Hold": "boxer/tier-2/hold.webp",
+        "Hover": "boxer/tier-2/hover.webp"
+      }
+    },
+    {
+      "pet": "Boxer",
+      "tier": 3,
+      "christmas": false,
+      "files": {
+        "Idle": "boxer/tier-3/idle.webp",
+        "Working": "boxer/tier-3/working.webp",
+        "Sleeping": "boxer/tier-3/sleeping.webp",
+        "Level up": "boxer/tier-3/level-up.webp",
+        "Petting": "boxer/tier-3/petting.webp",
+        "Working petting": "boxer/tier-3/working-petting.webp",
+        "Sleeping petting": "boxer/tier-3/sleeping-petting.webp",
+        "Level up petting": "boxer/tier-3/level-up-petting.webp",
+        "Wave": "boxer/tier-3/wave.webp",
+        "Success": "boxer/tier-3/success.webp",
+        "Hold": "boxer/tier-3/hold.webp",
+        "Hover": "boxer/tier-3/hover.webp"
+      }
+    },
+    {
+      "pet": "Boxer",
+      "tier": 3,
+      "christmas": true,
+      "files": {
+        "Idle": "boxer/tier-3-christmas/idle.webp",
+        "Working": "boxer/tier-3-christmas/working.webp",
+        "Sleeping": "boxer/tier-3-christmas/sleeping.webp",
+        "Level up": "boxer/tier-3-christmas/level-up.webp",
+        "Petting": "boxer/tier-3-christmas/petting.webp",
+        "Working petting": "boxer/tier-3-christmas/working-petting.webp",
+        "Sleeping petting": "boxer/tier-3-christmas/sleeping-petting.webp",
+        "Level up petting": "boxer/tier-3-christmas/level-up-petting.webp",
+        "Wave": "boxer/tier-3-christmas/wave.webp",
+        "Success": "boxer/tier-3-christmas/success.webp",
+        "Hold": "boxer/tier-3-christmas/hold.webp",
+        "Hover": "boxer/tier-3-christmas/hover.webp"
+      }
+    },
+    {
+      "pet": "Boxer",
+      "tier": 4,
+      "christmas": false,
+      "files": {
+        "Idle": "boxer/tier-4/idle.webp",
+        "Working": "boxer/tier-4/working.webp",
+        "Sleeping": "boxer/tier-4/sleeping.webp",
+        "Level up": "boxer/tier-4/level-up.webp",
+        "Petting": "boxer/tier-4/petting.webp",
+        "Working petting": "boxer/tier-4/working-petting.webp",
+        "Sleeping petting": "boxer/tier-4/sleeping-petting.webp",
+        "Level up petting": "boxer/tier-4/level-up-petting.webp",
+        "Wave": "boxer/tier-4/wave.webp",
+        "Success": "boxer/tier-4/success.webp",
+        "Hold": "boxer/tier-4/hold.webp",
+        "Hover": "boxer/tier-4/hover.webp"
+      }
+    },
+    {
+      "pet": "Boxer",
+      "tier": 4,
+      "christmas": true,
+      "files": {
+        "Idle": "boxer/tier-4-christmas/idle.webp",
+        "Working": "boxer/tier-4-christmas/working.webp",
+        "Sleeping": "boxer/tier-4-christmas/sleeping.webp",
+        "Level up": "boxer/tier-4-christmas/level-up.webp",
+        "Petting": "boxer/tier-4-christmas/petting.webp",
+        "Working petting": "boxer/tier-4-christmas/working-petting.webp",
+        "Sleeping petting": "boxer/tier-4-christmas/sleeping-petting.webp",
+        "Level up petting": "boxer/tier-4-christmas/level-up-petting.webp",
+        "Wave": "boxer/tier-4-christmas/wave.webp",
+        "Success": "boxer/tier-4-christmas/success.webp",
+        "Hold": "boxer/tier-4-christmas/hold.webp",
+        "Hover": "boxer/tier-4-christmas/hover.webp"
+      }
+    }
+  ],
+  "pettingReleaseMs": 1000,
+  "scale": 2
+}
