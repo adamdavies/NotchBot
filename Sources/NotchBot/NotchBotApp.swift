@@ -182,12 +182,12 @@ private struct NotchBotMenu: View {
                     model.setPreviewState(.attention)
                 }
             }
-            Menu("Coolness Tier") {
+            Menu("Level") {
                 debugOption("Live", selected: model.previewCoolnessTier == nil) {
                     model.setPreviewCoolnessTier(nil)
                 }
                 ForEach(CoolnessTier.allCases) { tier in
-                    debugOption(tier.displayName, selected: model.previewCoolnessTier == tier) {
+                    debugOption("Level \(tier.rawValue)", selected: model.previewCoolnessTier == tier) {
                         model.setPreviewCoolnessTier(tier)
                     }
                 }
@@ -240,7 +240,7 @@ private struct NotchBotMenu: View {
     private var statusText: String {
         if model.isPreviewing {
             let state = model.previewSleeping ? "Sleeping" : model.previewState.map(stateName) ?? "Live State"
-            let tier = model.previewCoolnessTier?.displayName ?? "Live Tier"
+            let tier = model.previewCoolnessTier.map { "Level \($0.rawValue)" } ?? "Live Level"
             return "Debug: \(state) · \(tier)"
         }
         return switch model.robotState {

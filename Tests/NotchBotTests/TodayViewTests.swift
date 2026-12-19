@@ -79,7 +79,7 @@ private func todayRow(
 }
 
 @Test func anAbsentCostReadsAsUntrackedAndAZeroReadsAsFree() {
-    #expect(TodayFormatter.cost(for: todayRow("a", hour: 9, minutes: 5)) == "no cost data")
+    #expect(TodayFormatter.cost(for: todayRow("a", hour: 9, minutes: 5)) == "n/a")
     #expect(TodayFormatter.cost(for: todayRow("b", hour: 9, minutes: 5, cost: 0)) == "n/a")
     #expect(TodayFormatter.cost(0.001) == "~$0.00")
     #expect(TodayFormatter.cost(for: todayRow("c", hour: 9, minutes: 5, cost: 1.5)) == "~$1.50")

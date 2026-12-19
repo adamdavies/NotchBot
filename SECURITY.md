@@ -40,4 +40,4 @@ The integration uses the helper and its `.notchbot-owner` marker, `integration-i
 
 ## Sandbox Status
 
-NotchBot 2.0.1 is not App Sandbox enabled and requests no signing entitlements.
+NotchBot 2.0.2 is not App Sandbox enabled and requests no signing entitlements.
