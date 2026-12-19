@@ -85,7 +85,7 @@ func installerSelectsCompatibleClaudeHooks(version: String) throws {
     #expect(try String(contentsOf: fixture.helperOwnershipURL, encoding: .utf8)
         == NotchBotIntegrationFiles.helperOwnershipMarker)
     let status = try JSONDecoder().decode(IntegrationInstallStatus.self, from: Data(contentsOf: fixture.installStatusURL))
-    #expect(status.version == 23)
+    #expect(status.version == 24)
 }
 
 @MainActor

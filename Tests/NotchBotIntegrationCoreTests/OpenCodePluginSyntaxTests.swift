@@ -66,13 +66,15 @@ import Testing
           ["session.created", {parentID: "parent"}],
           ["session.execution.started", {}],
           ["session.step.ended", {cost: 1, tokens: {input: 60, output: 2}}],
+          ["session.step.ended", {cost: 0, tokens: {input: 61, output: 0}}],
+          ["session.step.ended", {cost: 0, tokens: {input: 61, output: 3}}],
           ["permission.asked", {id: "perm", action: "read", resources: ["file"], save: ["*"]}],
           ["permission.replied", {requestID: "perm"}],
           ["session.execution.succeeded", {}],
         ]
         await context({sessionID, model})
-        for (const [type, data] of events) {
-          if (types.includes(type)) yield {type, id: type, data: {sessionID, ...data}}
+        for (const [index, [type, data]] of events.entries()) {
+          if (types.includes(type)) yield {type, id: `${type}-${index}`, data: {sessionID, ...data}}
           await new Promise(setImmediate)
         }
         finish()
@@ -82,6 +84,9 @@ import Testing
     await dispose()
     assert(sent.some(e => e.kind === "working" && e.parent_session_id === "parent"))
     assert(sent.some(e => e.cost_usd === 1 && e.context_window.used_percentage === 62))
+    // An unpriced answered step re-reports the unchanged total so the cycle reads as tracked.
+    assert.equal(sent.filter(e => "cost_usd" in e).length, 2)
+    assert(sent.some(e => e.cost_usd === 1 && e.context_window?.used_percentage === 64))
     assert(!JSON.stringify(sent).includes("private"))
     assert(sent.some(e => e.permission_can_always === false))
     assert.deepEqual(replies, [{sessionID, requestID: "perm", decision: "once"}])

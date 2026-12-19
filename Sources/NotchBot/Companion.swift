@@ -83,7 +83,8 @@ struct Companion: View {
         if let manifest = SpriteManifest.shared, let clip = manifest.clips[action],
            let file = manifest.file(character, tier: tier, christmas: christmas,
                                     clip: petting ? manifest.clips.first { $0.value.base == action }?.key ?? action : action) {
-            TimelineView(.animation(paused: still)) { _ in
+            // Cap at 60 Hz: crossfading a 20 fps clip gains nothing visible on 120 Hz displays.
+            TimelineView(.animation(minimumInterval: 1 / 60, paused: still)) { _ in
                 let elapsed = max(0, ProcessInfo.processInfo.systemUptime - start)
                 let position = still ? (clip.edge == nil ? 0.0 : 15.0) : elapsed * manifest.fps
                 let tick = Int(position)
