@@ -35,7 +35,7 @@ Integration revision 23 includes OpenCode 2 support and updated Claude Code hook
 - Click the calendar in the activity header to see **Today**: completed sessions for the current day, newest first, with source, timing, optional spend chart and costs, and subagents grouped under their parent
 - Concurrent session tracking with attention taking priority over working activity
 - Hover to see the companion peek out. New requests and completions play a single side animation. Hovering or opening acknowledges the presented alert without focusing a terminal or answering a request.
-- Click the notch or choose **Show Activity** from the menu. Peeking and waving companions let clicks pass through to the app underneath. The panel stays open until you click outside, click the notch again or press Escape.
+- Click the notch or choose **Show Activity** from the menu. Peeking and waving companions let clicks pass through to the app underneath. The panel stays open until you click outside, click the notch again, press Escape, switch to another app (for example with Command-Tab), or switch Spaces.
 - The activity panel uses native Liquid Glass on macOS 26+ and a native popover material on earlier systems. Increase Contrast or Reduce Transparency switches to an opaque system background. Click the companion in the header to pet it.
 - Subagents are grouped beneath their parent task and count as active bots; successful subagent completion removes the child without triggering attention
 - Permission rows separate the requested scope from bounded native command, path, or resource context and include **Allow Once**, **Always**, and **Decline** controls; Claude's **Always** control appears only for one unambiguous native suggestion
