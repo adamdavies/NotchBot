@@ -88,7 +88,9 @@ private actor ControlledSleeper {
     }
     #expect(await measure() == 480)
     navigation.select(.today)
-    #expect(await measure() < 240)
+    // An empty Today still shows the streak and history grid, then shrinks well below the cap.
+    let today = await measure()
+    #expect(today > 240 && today < 340)
 }
 
 @Test @MainActor func alertTimeoutQuietsDoneAndAttentionWithoutAnsweringRequests() async throws {
@@ -1140,4 +1142,21 @@ private func completionEvent(
                              timestamp: fixture.clock.now, reason: "Claude Code finished working"))
     state.notify(model)
     #expect(state.playback?.action == "Success")
+}
+
+@Test @MainActor func sampleHistoryPreviewStaysInMemoryAndCleansUp() async throws {
+    let fixture = try makeModelFixture()
+    defer { fixture.cleanup() }
+    let model = fixture.model
+    model.setSampleHistoryPreview(true)
+    #expect(model.displayedCompletionHistory.streak(now: fixture.clock.now, calendar: .autoupdatingCurrent) > 0)
+    #expect(!model.displayedSessionsToday.isEmpty)
+    #expect(model.activeSessions.count == 4)
+    #expect(model.completionHistory.counts.isEmpty)
+    #expect(model.completedSessionsToday.isEmpty)
+    #expect(fixture.defaults.dictionary(forKey: CompletionHistoryPreference.key)?.isEmpty ?? true)
+    model.cancelPreview()
+    #expect(model.activeSessions.isEmpty)
+    #expect(model.displayedSessionsToday.isEmpty)
+    #expect(!model.isPreviewing)
 }

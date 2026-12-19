@@ -3,28 +3,13 @@ import SwiftUI
 
 struct TodayView: View {
     let groups: [SessionTimelineGroup]
+    let history: CompletionHistory
 
     var body: some View {
+        HistoryGrid(history: history, now: Date())
+            .padding(.horizontal, 20).padding(.bottom, 10)
         if groups.isEmpty {
             Text("No completed sessions today").padding(.vertical, 26)
-        }
-        if let chart = TodaySpendChartData(groups: groups, now: Date()) {
-            VStack(spacing: 4) {
-                Canvas { context, size in
-                    context.scaleBy(x: size.width / TodaySpendChartData.width, y: 1)
-                    var path = Path()
-                    path.addLines(chart.linePoints)
-                    context.stroke(path, with: .color(.mint), lineWidth: 2)
-                }.frame(height: TodaySpendChartData.height)
-                HStack {
-                    ForEach(chart.axisLabels.indices, id: \.self) { i in
-                        if i > 0 { Spacer() }
-                        Text(chart.axisLabels[i])
-                    }
-                }.font(.caption).foregroundStyle(Color.panelDetail)
-            }
-            .padding(.horizontal, 20).padding(.bottom, 10)
-            .accessibilityElement(children: .ignore).accessibilityLabel("Cumulative spend today")
         }
         ForEach(groups) { group in
             Divider().padding(.horizontal, 20)
@@ -51,76 +36,72 @@ struct TodayView: View {
     }
 }
 
-/// The cumulative-spend line for today, in the mockup's 384×56 box.
-///
-/// The mockup hard-codes a 9am–3pm window; a real day has to pick its own domain, so it runs from the
-/// first session's start to the later of the last end and now. The flat opening and closing segments
-/// carry the same meaning they do in the mockup: no spend yet, and no spend since.
-struct TodaySpendChartData: Equatable {
-    static let width: CGFloat = 384
-    static let height: CGFloat = 56
-    /// The line peaks at 85% of the box above a 4pt baseline inset, matching the mockup's scaling.
-    static let peakFraction: CGFloat = 0.85
-    static let baselineInset: CGFloat = 4
+/// The working-day streak above a GitHub-style grid of daily top-level completions.
+struct HistoryGrid: View {
+    let history: CompletionHistory
+    let now: Date
+    var calendar: Calendar = .autoupdatingCurrent
+    /// The dot under the pointer. Shown in the streak line instead of a system tooltip, which
+    /// would open behind the panel's window level and only after the usual tooltip delay.
+    @State private var hovered: CompletionHistoryCell?
 
-    let linePoints: [CGPoint]
-    let axisLabels: [String]
-
-    init?(groups: [SessionTimelineGroup], now: Date, calendar: Calendar = .autoupdatingCurrent) {
-        let rows = groups.flatMap { [$0.parent] + $0.subagents }
-        // Nothing was tracked, so there is no line to draw — only a flat zero that would imply a day
-        // of free work. The section is dropped instead, and the panel shrinks to match.
-        guard rows.contains(where: { ($0.costUSD ?? 0) > 0 }),
-              let domainStart = rows.map(\.startedAt).min(),
-              let lastEnd = rows.map(\.endedAt).max() else { return nil }
-
-        // Rounded out to whole hours so the axis reads in clean hours. An instant already on the hour
-        // is left where it is rather than pushed forward into an hour that has not happened yet.
-        let start = calendar.dateInterval(of: .hour, for: domainStart)?.start ?? domainStart
-        let latest = max(lastEnd, now)
-        let end = calendar.dateInterval(of: .hour, for: latest)
-            .map { $0.start == latest ? latest : $0.end } ?? latest
-        let span = end.timeIntervalSince(start)
-        guard span > 0 else { return nil }
-
-        var cumulative: Double = 0
-        var samples: [(offset: TimeInterval, total: Double)] = [(0, 0)]
-        for row in rows.sorted(by: { $0.endedAt < $1.endedAt }) {
-            cumulative += row.costUSD ?? 0
-            samples.append((row.endedAt.timeIntervalSince(start), cumulative))
+    var body: some View {
+        let columns = history.grid(now: now, calendar: calendar)
+        let streak = history.streak(now: now, calendar: calendar)
+        let today = history.count(on: now, calendar: calendar)
+        VStack(alignment: .leading, spacing: 6) {
+            HStack {
+                // Only the flame carries the colour: orange text is too faint on the light surface.
+                Label {
+                    Text(TodayFormatter.streak(streak))
+                        .foregroundStyle(streak > 0 ? Color.primary : Color.panelDetail)
+                } icon: {
+                    Image(systemName: "flame.fill")
+                        .foregroundStyle(streak > 0 ? Color.orange : Color.panelDetail)
+                }
+                Spacer()
+                Text(hovered.map { TodayFormatter.historyTooltip($0, calendar: calendar) } ?? "\(today) today")
+                    .foregroundStyle(Color.panelDetail).monospacedDigit()
+            }
+            .font(.callout.weight(.medium))
+            HStack(spacing: 3) {
+                ForEach(columns.indices, id: \.self) { week in
+                    VStack(spacing: 3) {
+                        ForEach(0..<7, id: \.self) { day in
+                            dot(columns[week][day])
+                        }
+                    }
+                }
+            }
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("Completions over the last \(CompletionHistory.weeks) weeks")
         }
-        samples.append((span, cumulative))
-
-        let peak = max(cumulative, 0.01)
-        linePoints = samples.map { sample in
-            CGPoint(
-                x: CGFloat(min(1, max(0, sample.offset / span))) * Self.width,
-                y: Self.height
-                    - CGFloat(sample.total / peak) * Self.height * Self.peakFraction
-                    - Self.baselineInset
-            )
-        }
-        axisLabels = [
-            Self.hourLabel(start, calendar: calendar),
-            Self.hourLabel(start.addingTimeInterval(span / 2), calendar: calendar),
-            Self.hourLabel(end, calendar: calendar),
-        ]
     }
 
-    /// The area under the line, closed along the bottom of the box.
-    var areaPoints: [CGPoint] {
-        guard let first = linePoints.first, let last = linePoints.last else { return [] }
-        return [CGPoint(x: first.x, y: Self.height)]
-            + linePoints
-            + [CGPoint(x: last.x, y: Self.height)]
+    @ViewBuilder private func dot(_ cell: CompletionHistoryCell?) -> some View {
+        let shape = RoundedRectangle(cornerRadius: 2.5)
+        if let cell {
+            shape.fill(Self.color(level: cell.level))
+                .opacity(cell.isWeekend && cell.level == 0 ? 0.45 : 1)
+                .overlay {
+                    // A quiet outline marks today without competing with the activity shading.
+                    if calendar.isDate(cell.date, inSameDayAs: now) {
+                        RoundedRectangle(cornerRadius: 3.5).inset(by: -1.5)
+                            .strokeBorder(Color.primary.opacity(0.55), lineWidth: 1)
+                    }
+                }
+                .frame(width: 11.5, height: 11.5)
+                .contentShape(Rectangle().inset(by: -1.5))
+                .onHover { inside in
+                    if inside { hovered = cell } else if hovered == cell { hovered = nil }
+                }
+        } else {
+            Color.clear.frame(width: 11.5, height: 11.5)
+        }
     }
 
-    /// `9am`, `12pm`, `3pm`. The mockup abbreviates to a single letter; the full meridiem reads
-    /// unambiguously at a glance and still fits three labels across the plot at 9pt.
-    static func hourLabel(_ date: Date, calendar: Calendar) -> String {
-        let hour = calendar.component(.hour, from: date)
-        let display = hour % 12 == 0 ? 12 : hour % 12
-        return "\(display)\(hour < 12 ? "am" : "pm")"
+    static func color(level: Int) -> Color {
+        level == 0 ? Color.primary.opacity(0.1) : Color.mint.opacity([0.3, 0.5, 0.75, 1][min(3, level - 1)])
     }
 }
 
@@ -151,6 +132,19 @@ enum TodayFormatter {
     /// subscription and OAuth providers do.
     static func cost(_ cost: Double) -> String {
         cost == 0 ? "n/a" : String(format: "~$%.2f", cost)
+    }
+
+    static func streak(_ days: Int) -> String {
+        "\(days) working-day streak"
+    }
+
+    static func historyTooltip(_ cell: CompletionHistoryCell, calendar: Calendar = .autoupdatingCurrent) -> String {
+        let formatter = DateFormatter()
+        formatter.calendar = calendar
+        formatter.timeZone = calendar.timeZone
+        formatter.setLocalizedDateFormatFromTemplate("EEE d MMM")
+        let runs = cell.count == 1 ? "1 completion" : "\(cell.count) completions"
+        return "\(runs) · \(formatter.string(from: cell.date))"
     }
 
     static func timing(for session: CompletedSession, calendar: Calendar = .autoupdatingCurrent) -> String {

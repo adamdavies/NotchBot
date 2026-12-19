@@ -53,6 +53,13 @@ final class ActivityModel: ObservableObject {
     @Published private(set) var previewState: RobotState?
     @Published private(set) var previewCoolnessTier: CoolnessTier?
     @Published private(set) var dailyCompletionCount: Int
+    @Published private(set) var completionHistory: CompletionHistory
+    /// Debug-only sample data shown in place of the live history and Today rows. Never persisted.
+    @Published private(set) var previewHistory: CompletionHistory?
+    @Published private(set) var previewSessionsToday: [SessionTimelineGroup]?
+
+    var displayedCompletionHistory: CompletionHistory { previewHistory ?? completionHistory }
+    var displayedSessionsToday: [SessionTimelineGroup] { previewSessionsToday ?? completedSessionsToday }
     @Published private(set) var dailyCostTotal: Double
     @Published private(set) var dailyCostAlertThreshold: Double
     @Published private(set) var activeSessions: [SessionActivity] = []
@@ -116,6 +123,13 @@ final class ActivityModel: ObservableObject {
         let savedCount = DailyCoolnessPreference.load(from: defaults, now: initialNow, calendar: calendar)
         dailyCompletionCount = savedCount
         coolnessTracker = DailyCoolnessTracker(completionCount: savedCount)
+        var history = CompletionHistoryPreference.load(from: defaults, now: initialNow, calendar: calendar)
+        // Seeds today from the existing daily count, so the first launch after upgrading keeps it.
+        if savedCount > history.count(on: initialNow, calendar: calendar) {
+            history.record(count: savedCount, on: initialNow, calendar: calendar)
+        }
+        completionHistory = history
+        CompletionHistoryPreference.save(history, to: defaults)
         let savedCost = DailyCostPreference.load(from: defaults, now: initialNow, calendar: calendar)
         dailyCostTotal = savedCost.totalCost
         costTracker = DailyCostTracker(totalCost: savedCost.totalCost, sessionCosts: savedCost.sessionCosts)
@@ -160,7 +174,7 @@ final class ActivityModel: ObservableObject {
     }
 
     var isPreviewing: Bool {
-        previewState != nil || previewCoolnessTier != nil
+        previewState != nil || previewCoolnessTier != nil || previewHistory != nil
     }
 
     var coolnessStatusText: String {
@@ -262,6 +276,8 @@ final class ActivityModel: ObservableObject {
                 now: now,
                 calendar: calendar
             )
+            completionHistory.record(count: dailyCompletionCount, on: now, calendar: calendar)
+            CompletionHistoryPreference.save(completionHistory, to: defaults)
         }
         let previousCostTotal = costTracker.totalCost
         if costTrackingEnabled, costTracker.apply(event) {
@@ -328,6 +344,40 @@ final class ActivityModel: ObservableObject {
     func cancelPreview() {
         setPreviewState(nil)
         previewCoolnessTier = nil
+        setSampleHistoryPreview(false)
+    }
+
+    private static let sampleQueueIDs = ["sample-refactor", "sample-tests", "sample-tests-agent", "sample-docs"]
+
+    /// Fills the streak, grid, Today rows and queue with sample data held only in memory. The queue
+    /// rows go straight to the reducer, so nothing is recorded in Today, progress or spend, and
+    /// turning the preview off dismisses them the same way a row's ✕ does.
+    func setSampleHistoryPreview(_ enabled: Bool) {
+        let now = nowProvider()
+        guard enabled else {
+            guard previewHistory != nil else { return }
+            previewHistory = nil
+            previewSessionsToday = nil
+            for id in Self.sampleQueueIDs {
+                publish(reducer.dismiss(source: .preview, sessionID: id, at: now))
+            }
+            return
+        }
+        previewHistory = DebugSampleHistory.history(now: now, calendar: calendar)
+        previewSessionsToday = DebugSampleHistory.sessions(now: now, calendar: calendar)
+        let rows: [(String, String?, AgentEventKind, String, String?)] = [
+            ("sample-refactor", nil, .working, "Refactor panel dismissal", "Editing NotchPanelController.swift"),
+            ("sample-tests", nil, .working, "Add completion history tests", "Running swift test"),
+            ("sample-tests-agent", "sample-tests", .working, "Explore streak edge cases", "Reading CompletionHistory.swift"),
+            ("sample-docs", nil, .attention, "Update SECURITY.md", nil),
+        ]
+        for (id, parent, kind, title, activity) in rows {
+            publish(reducer.apply(AgentEvent(
+                source: .preview, kind: kind, sessionID: id, parentSessionID: parent, timestamp: now,
+                workingDirectory: "/tmp/notchbot-sample", reason: kind == .attention ? "Sample needs input" : nil,
+                sessionTitle: title, activityDescription: activity
+            )))
+        }
     }
 
     func focusTerminal(for session: SessionActivity) {
@@ -497,6 +547,8 @@ final class ActivityModel: ObservableObject {
             now: now,
             calendar: calendar
         )
+        completionHistory.prune(now: now, calendar: calendar)
+        CompletionHistoryPreference.save(completionHistory, to: defaults)
         costTracker.beginNewDay()
         costAlert.beginNewDay()
         dailyCostTotal = 0

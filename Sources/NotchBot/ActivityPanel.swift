@@ -83,7 +83,7 @@ struct ActivityPanel: View {
             ScrollView {
                 VStack(spacing: 0) {
                     if navigation.page == .today {
-                        TodayView(groups: model.completedSessionsToday)
+                        TodayView(groups: model.displayedSessionsToday, history: model.displayedCompletionHistory)
                     } else {
                         AgentQueueView(model: model)
                     }

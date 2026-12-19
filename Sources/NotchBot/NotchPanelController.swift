@@ -87,6 +87,7 @@ private final class DisplayPanelController {
     private let appearance: AppearanceModel
     private var geometry: NotchGeometry?
     private var dismissal: [Any] = []
+    private var workspaceDismissal: [NSObjectProtocol] = []
     private var themeSubscription: AnyCancellable?
 
     var containsPointer: Bool { geometry?.screenFrame.contains(NSEvent.mouseLocation) == true }
@@ -106,6 +107,9 @@ private final class DisplayPanelController {
         }
         // The drawing window overlaps other apps' tabs. It must never receive a click.
         artwork.ignoresMouseEvents = true
+        // The card belongs to the Space it was opened on, so a Space swipe slides it away with that
+        // Space instead of showing it on the incoming one until the Space-change notification lands.
+        detail.collectionBehavior = [.fullScreenAuxiliary, .transient]
         themeSubscription = appearance.$theme.map(\.appearance).assign(to: \.appearance, on: detail)
         detail.dismiss = { [weak self] in self?.dismiss() }
         island.pointerOverNotch = { [weak panel] in
@@ -155,6 +159,31 @@ private final class DisplayPanelController {
             self?.dismiss()
             return nil
         }) { dismissal.append(escape) }
+        observeMovingAway()
+    }
+
+    /// Closes the card on deliberate "move away" actions that produce no click: Command-Tab or
+    /// any other activation of a different app, switching Spaces, display sleep and user switching.
+    private func observeMovingAway() {
+        let center = NSWorkspace.shared.notificationCenter
+        let ownPID = ProcessInfo.processInfo.processIdentifier
+        let movedAway: [NSNotification.Name] = [
+            NSWorkspace.activeSpaceDidChangeNotification,
+            NSWorkspace.screensDidSleepNotification,
+            NSWorkspace.sessionDidResignActiveNotification,
+        ]
+        workspaceDismissal = movedAway.map { name in
+            center.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
+                MainActor.assumeIsolated { self?.dismiss() }
+            }
+        }
+        workspaceDismissal.append(center.addObserver(
+            forName: NSWorkspace.didActivateApplicationNotification, object: nil, queue: .main
+        ) { [weak self] note in
+            let app = note.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication
+            guard app?.processIdentifier != ownPID else { return }
+            MainActor.assumeIsolated { self?.dismiss() }
+        })
     }
 
     private func installCard() {
@@ -183,6 +212,8 @@ private final class DisplayPanelController {
     private func dismiss() {
         dismissal.forEach(NSEvent.removeMonitor)
         dismissal.removeAll()
+        workspaceDismissal.forEach(NSWorkspace.shared.notificationCenter.removeObserver)
+        workspaceDismissal.removeAll()
         detail.orderOut(nil)
         detail.contentView = nil
         navigation.reset()
