@@ -192,6 +192,9 @@ private struct NotchBotMenu: View {
                     }
                 }
             }
+            debugOption("Sample History", selected: model.previewHistory != nil) {
+                model.setSampleHistoryPreview(model.previewHistory == nil)
+            }
             if model.isPreviewing {
                 Divider()
                 Button("Stop Debug Preview") { model.cancelPreview() }
