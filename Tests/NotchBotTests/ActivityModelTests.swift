@@ -1124,3 +1124,20 @@ private func completionEvent(
 
     #expect(fixture.model.completedSessionsToday.first?.parent.costUSD == 0)
 }
+
+@Test @MainActor func completionPeekIgnoresHoverLeftOverFromARebuiltPanel() throws {
+    let fixture = try makeModelFixture()
+    defer { fixture.cleanup() }
+    let model = fixture.model
+    let state = IslandState()
+    var pointerInside = true
+    state.pointerOverNotch = { pointerInside }
+    state.hover(true, model: model)
+    state.cancel()
+    // The panel was rebuilt under the pointer, so the hover exit never arrived.
+    pointerInside = false
+    model.receive(AgentEvent(source: .claude, kind: .attention, sessionID: "done",
+                             timestamp: fixture.clock.now, reason: "Claude Code finished working"))
+    state.notify(model)
+    #expect(state.playback?.action == "Success")
+}

@@ -59,8 +59,8 @@ private struct SessionRow: View {
                                 Circle().fill(status.1).frame(width: 7, height: 7)
                                 Text(status.0).fontWeight(.medium)
                             }
-                            if !session.isSubagent, let cost = session.costUSD, cost > 0 {
-                                Text(String(format: "~$%.2f", cost)).foregroundStyle(Color.panelDetail)
+                            if !session.isSubagent, let cost = session.costUSD {
+                                Text(TodayFormatter.cost(cost)).foregroundStyle(Color.panelDetail)
                             }
                         }.font(.callout).fixedSize()
                     }.contentShape(Rectangle())

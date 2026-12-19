@@ -15,6 +15,9 @@ final class IslandState: ObservableObject {
     private var hovering = false
     private var end: Task<Void, Never>?
     private var alert: ActivityModel.Alert?
+    /// Whether the pointer is over the notch now. A rebuilt or reordered panel can drop the
+    /// hover exit event, so `notify` checks this rather than trust a stale `hovering` flag.
+    var pointerOverNotch: () -> Bool = { true }
 
     private func play(_ action: String, exiting: Bool = false) {
         end?.cancel()
@@ -36,6 +39,7 @@ final class IslandState: ObservableObject {
     }
 
     func notify(_ model: ActivityModel) {
+        if hovering, !pointerOverNotch() { hovering = false }
         guard !expanded, !hovering else { return }
         if model.previewState == .attention {
             play("Wave")
@@ -71,6 +75,50 @@ final class IslandState: ObservableObject {
     }
 
     func close() { expanded = false }
+}
+
+/// Hosts `content` in its own layer and pulses that layer's opacity with Core Animation.
+/// The render server interpolates every frame, so SwiftUI lays out and draws the content
+/// only when it changes rather than on each display refresh.
+struct LayerPulse<Content: View>: NSViewRepresentable {
+    /// The opacity range of the pulse; equal bounds hold a steady opacity.
+    let opacity: ClosedRange<Double>
+    /// Seconds to travel from one bound to the other.
+    let halfPeriod: Double
+    @ViewBuilder let content: Content
+
+    final class Coordinator {
+        var applied: ClosedRange<Double>?
+    }
+
+    func makeCoordinator() -> Coordinator { Coordinator() }
+
+    func makeNSView(context: Context) -> NSView {
+        let container = NSView()
+        container.wantsLayer = true
+        let host = NSHostingView(rootView: content)
+        host.sizingOptions = []
+        host.autoresizingMask = [.width, .height]
+        container.addSubview(host)
+        return container
+    }
+
+    func updateNSView(_ container: NSView, context: Context) {
+        (container.subviews.first as? NSHostingView<Content>)?.rootView = content
+        guard let layer = container.layer, context.coordinator.applied != opacity else { return }
+        context.coordinator.applied = opacity
+        layer.removeAnimation(forKey: "pulse")
+        layer.opacity = Float((opacity.lowerBound + opacity.upperBound) / 2)
+        guard opacity.lowerBound < opacity.upperBound else { return }
+        let pulse = CABasicAnimation(keyPath: "opacity")
+        pulse.fromValue = opacity.lowerBound
+        pulse.toValue = opacity.upperBound
+        pulse.duration = halfPeriod
+        pulse.autoreverses = true
+        pulse.repeatCount = .infinity
+        pulse.timingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
+        layer.add(pulse, forKey: "pulse")
+    }
 }
 
 struct NotchButton: View {
@@ -120,8 +168,10 @@ struct NotchIsland: View {
             Color.clear
             if appearance.auraEnabled, let glow {
                 let strength = appearance.auraIntensity.strength
-                TimelineView(.animation(minimumInterval: 1 / 60, paused: still)) { context in
-                    let pulse = still ? 0 : sin(context.date.timeIntervalSinceReferenceDate * 2)
+                let level = min(1, strength)
+                // Core Animation drives the pulse, so the glow is drawn once instead of every frame.
+                LayerPulse(opacity: (still ? 0.78 : 0.58) * level...(still ? 0.78 : 0.98) * level,
+                           halfPeriod: .pi / 2) {
                     ZStack(alignment: .top) {
                         // Let the light travel along the display edge without extending the stroke.
                         HStack(spacing: 0) {
@@ -139,7 +189,7 @@ struct NotchIsland: View {
                             .shadow(color: glow, radius: 7 * strength)
                             .frame(width: geometry.width + 2, height: height + 1)
                     }
-                    .opacity((0.78 + pulse * 0.2) * min(1, strength))
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
                 }
             }
             if let playback = state.playback, let manifest = SpriteManifest.shared,

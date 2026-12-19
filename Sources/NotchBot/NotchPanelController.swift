@@ -108,6 +108,9 @@ private final class DisplayPanelController {
         artwork.ignoresMouseEvents = true
         themeSubscription = appearance.$theme.map(\.appearance).assign(to: \.appearance, on: detail)
         detail.dismiss = { [weak self] in self?.dismiss() }
+        island.pointerOverNotch = { [weak panel] in
+            panel?.frame.contains(NSEvent.mouseLocation) == true
+        }
     }
 
     func show(on screen: NSScreen) {

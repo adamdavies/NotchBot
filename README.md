@@ -1,22 +1,22 @@
 # NotchBot
 
-<p align="center">
-  <img src="Packaging/example.gif" alt="NotchBot app icon" width="520">
-</p>
+[![Watch the NotchBot demo: one activity panel split into light and dark halves](Packaging/notchbot-demo.jpg)](Packaging/notchbot-demo.mp4)
+
+**[Watch the 25-second demo](Packaging/notchbot-demo.mp4)** — working agents, permission requests, Robot → Cat → Dog surprises, and a half-light/half-dark activity panel. Silent, 1080p.
 
 NotchBot is a native macOS menu-bar companion for AI coding agents. The notch stays quiet when idle, glows cyan while an agent works, amber when an agent needs you and mint when a task finishes.
 
-Version 2.0.0 supports OpenCode and Claude Code on Apple Silicon Macs running macOS 14 or later.
+Version 2.0.1 supports OpenCode and Claude Code on Apple Silicon Macs running macOS 14 or later.
 
 ## Install
 
-Download `NotchBot-2.0.0.dmg` and `NotchBot-2.0.0.dmg.sha256` from [GitHub Releases](https://github.com/adamdavies/NotchBot/releases/latest). Verify the checksum, quit any running copy, open the DMG, and move NotchBot into `/Applications`, replacing the previous app.
+Download `NotchBot-2.0.1.dmg` and `NotchBot-2.0.1.dmg.sha256` from [GitHub Releases](https://github.com/adamdavies/NotchBot/releases/latest). Verify the checksum, quit any running copy, open the DMG, and move NotchBot into `/Applications`, replacing the previous app.
 
 ```sh
-shasum -a 256 -c NotchBot-2.0.0.dmg.sha256
+shasum -a 256 -c NotchBot-2.0.1.dmg.sha256
 ```
 
-The 2.0.0 DMG contains an ad-hoc signed app without Apple notarization. If macOS blocks the verified download, try opening NotchBot once, then go to **System Settings → Privacy & Security → Open Anyway** and confirm.
+The 2.0.1 DMG contains an ad-hoc signed app without Apple notarization. If macOS blocks the verified download, try opening NotchBot once, then go to **System Settings → Privacy & Security → Open Anyway** and confirm.
 
 Open the fixed robot menu-bar icon and select **Install Integrations** for a first installation. Once integrations are installed and current, that entry reads **Reinstall Integrations** and rewrites the managed files in place.
 
@@ -224,13 +224,13 @@ The integrations send encrypted, authenticated lifecycle events containing sourc
 
 Claude Code supplies its hook JSON, and while usage and cost tracking is enabled its documented status-line JSON, to `notchbot-hook` on standard input. The decoders accept only allowlisted bounded fields, the numeric estimated session cost, and the numeric context-window percentage Claude already reports. Prompt, transcript, response, model, rate-limit, and token fields can reach the helper process in raw Claude input but are not selected, retained, or forwarded. The helper accepts at most 64 KiB, reading one additional byte only to detect overflow. The OpenCode plugin does not pass through raw events or assistant messages: it constructs an allowlisted payload and, only after opt-in, reads numeric assistant-message cost estimates and derives the context percentage itself.
 
-Claude Code reports the percentage directly. With tracking enabled, OpenCode 2 uses completed steps for estimated costs and context usage. The plugin matches the current model against OpenCode's in-process model registry to obtain its context limit. It sums five numeric token counts, divides by the limit and rounds to 0–100%. Only the derived percentage and estimated cost with its deduplication identifier reach the helper. Compaction and committed reverts clear stale context usage.
+Claude Code reports the percentage directly. With tracking enabled, OpenCode 2 uses completed steps for estimated costs and context usage. The plugin matches the current model against OpenCode's in-process model registry to obtain its context limit. It sums five numeric token counts, divides by the limit and rounds to 0–100%. Only the derived percentage and estimated cost with its deduplication identifier reach the helper. Providers that price nothing, such as subscription or OAuth sign-ins, report a cost of zero for answered steps; NotchBot shows that tracked zero as `n/a` in the queue and Today, distinct from `no cost data` for sessions that reported nothing. Compaction and committed reverts clear stale context usage.
 
 This figure is context used against the model's full context window, which is what both providers display. It is not a prediction of when automatic compaction will occur, because OpenCode reserves output capacity that its displayed percentage does not account for.
 
 The socket is readable and writable only by the current macOS user. This protects against other local user accounts, not other processes running as the same user: a same-user process can inspect integration files or forge local events. See [SECURITY.md](SECURITY.md) for the full threat model.
 
-NotchBot 2.0.0 is not App Sandbox enabled and requests no signing entitlements.
+NotchBot 2.0.1 is not App Sandbox enabled and requests no signing entitlements.
 
 ## License
 

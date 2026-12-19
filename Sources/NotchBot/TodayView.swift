@@ -141,10 +141,16 @@ enum TodayFormatter {
         session.title ?? (session.isSubagent ? "Subagent" : sourceName(session.source))
     }
 
-    /// `nil` cost is "no cost data", which is not the same claim as `$0.00`.
+    /// `nil` cost is "no cost data", which is not the same claim as a tracked zero.
     static func cost(for session: CompletedSession) -> String {
         guard let cost = session.costUSD else { return "no cost data" }
-        return String(format: "~$%.2f", cost)
+        return Self.cost(cost)
+    }
+
+    /// A tracked zero is "n/a": the provider reported usage but priced none of it, as
+    /// subscription and OAuth providers do.
+    static func cost(_ cost: Double) -> String {
+        cost == 0 ? "n/a" : String(format: "~$%.2f", cost)
     }
 
     static func timing(for session: CompletedSession, calendar: Calendar = .autoupdatingCurrent) -> String {

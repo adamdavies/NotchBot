@@ -117,6 +117,12 @@ enum OpenCodePluginSource {
             if (cost !== previous && setCostBaseline(messageCosts, messageKey, cost)) {
               const updated = Math.max(0, (sessionCosts.get(sid) ?? 0) + cost - previous)
               if (setCostBaseline(sessionCosts, sid, updated)) sessionCost = updated
+            } else if (cost === 0 && !messageCosts.has(messageKey) && usageComponent(message.tokens?.output) > 0
+              && setCostBaseline(messageCosts, messageKey, 0)) {
+              // Subscription and OAuth providers price nothing. Report the unchanged total once per
+              // answered message so every cycle reads as tracked-but-unbilled, not as missing data.
+              const total = sessionCosts.get(sid) ?? 0
+              if (setCostBaseline(sessionCosts, sid, total)) sessionCost = total
             }
           }
           const contextWindow = contextUpdateFor(sid, message.tokens)
