@@ -141,9 +141,9 @@ enum TodayFormatter {
         session.title ?? (session.isSubagent ? "Subagent" : sourceName(session.source))
     }
 
-    /// `nil` cost is "no cost data", which is not the same claim as a tracked zero.
+    /// A cycle with no observed cost reads "n/a", like a tracked zero: neither has a price to show.
     static func cost(for session: CompletedSession) -> String {
-        guard let cost = session.costUSD else { return "no cost data" }
+        guard let cost = session.costUSD else { return "n/a" }
         return Self.cost(cost)
     }
 
