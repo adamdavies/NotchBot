@@ -6,17 +6,17 @@
 
 NotchBot is a native macOS menu-bar companion for AI coding agents. The notch stays quiet when idle, glows cyan while an agent works, amber when an agent needs you and mint when a task finishes.
 
-Version 2.0.0 supports OpenCode and Claude Code on Apple Silicon Macs running macOS 14 or later.
+Version 2.0.1 supports OpenCode and Claude Code on Apple Silicon Macs running macOS 14 or later.
 
 ## Install
 
-Download `NotchBot-2.0.0.dmg` and `NotchBot-2.0.0.dmg.sha256` from [GitHub Releases](https://github.com/adamdavies/NotchBot/releases/latest). Verify the checksum, quit any running copy, open the DMG, and move NotchBot into `/Applications`, replacing the previous app.
+Download `NotchBot-2.0.1.dmg` and `NotchBot-2.0.1.dmg.sha256` from [GitHub Releases](https://github.com/adamdavies/NotchBot/releases/latest). Verify the checksum, quit any running copy, open the DMG, and move NotchBot into `/Applications`, replacing the previous app.
 
 ```sh
-shasum -a 256 -c NotchBot-2.0.0.dmg.sha256
+shasum -a 256 -c NotchBot-2.0.1.dmg.sha256
 ```
 
-The 2.0.0 DMG contains an ad-hoc signed app without Apple notarization. If macOS blocks the verified download, try opening NotchBot once, then go to **System Settings → Privacy & Security → Open Anyway** and confirm.
+The 2.0.1 DMG contains an ad-hoc signed app without Apple notarization. If macOS blocks the verified download, try opening NotchBot once, then go to **System Settings → Privacy & Security → Open Anyway** and confirm.
 
 Open the fixed robot menu-bar icon and select **Install Integrations** for a first installation. Once integrations are installed and current, that entry reads **Reinstall Integrations** and rewrites the managed files in place.
 
@@ -230,7 +230,7 @@ This figure is context used against the model's full context window, which is wh
 
 The socket is readable and writable only by the current macOS user. This protects against other local user accounts, not other processes running as the same user: a same-user process can inspect integration files or forge local events. See [SECURITY.md](SECURITY.md) for the full threat model.
 
-NotchBot 2.0.0 is not App Sandbox enabled and requests no signing entitlements.
+NotchBot 2.0.1 is not App Sandbox enabled and requests no signing entitlements.
 
 ## License
 
