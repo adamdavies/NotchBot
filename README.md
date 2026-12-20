@@ -1,8 +1,4 @@
-# NotchBot
-
-[![Watch the NotchBot demo: one activity panel split into light and dark halves](Packaging/notchbot-demo.jpg)](Packaging/notchbot-demo.mp4)
-
-**[Watch the 25-second demo](Packaging/notchbot-demo.mp4)** — working agents, permission requests, Robot → Cat → Dog surprises, and a half-light/half-dark activity panel. Silent, 1080p.
+# <img src="docs/icon.png" width="56" alt="" align="absmiddle"> NotchBot
 
 NotchBot is a native macOS menu-bar companion for AI coding agents. The notch stays quiet when idle, glows cyan while an agent works, amber when an agent needs you and mint when a task finishes.
 
