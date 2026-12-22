@@ -107,6 +107,8 @@ private final class DisplayPanelController {
         }
         // The drawing window overlaps other apps' tabs. It must never receive a click.
         artwork.ignoresMouseEvents = true
+        // Avoid scaling the panel's text during AppKit's window transition.
+        detail.animationBehavior = .none
         // The card belongs to the Space it was opened on, so a Space swipe slides it away with that
         // Space instead of showing it on the incoming one until the Space-change notification lands.
         detail.collectionBehavior = [.fullScreenAuxiliary, .transient]
