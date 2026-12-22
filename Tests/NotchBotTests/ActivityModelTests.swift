@@ -145,13 +145,21 @@ private actor ControlledSleeper {
                              timestamp: fixture.clock.now, reason: "OpenCode has a question",
                              request: AgentRequestUpdate(id: "q", kind: .question, state: .opened)))
     let question = try #require(model.presentedAlert)
+    let island = IslandState()
+    island.notify(model)
+    let wave = try #require(island.playback)
+    #expect(wave.action == "Wave")
     appearance.alertTimeout = .never
     let restored = AppearanceModel(defaults: fixture.defaults)
     #expect(restored.alertTimeout == .never)
     await model.acknowledgeAfterTimeout(question, timeout: restored.alertTimeout)
     await model.acknowledgeAfterTimeout(done, timeout: .ten)
     #expect(model.presentedAlert == question)
+    island.reconcile(model.presentedAlert)
+    #expect(island.playback?.start == wave.start)
     await model.acknowledgeAfterTimeout(question, timeout: .ten)
+    island.reconcile(model.presentedAlert)
+    #expect(island.playback == nil)
     #expect(model.robotState == .idle)
     #expect(model.activeSessions.first { $0.sessionID == "ask" }?.pendingRequestCount == 1)
 }

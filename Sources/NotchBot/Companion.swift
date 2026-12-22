@@ -21,6 +21,13 @@ struct SpriteManifest: Decodable {
         func rect(index: Int, columns: Int) -> CGRect {
             CGRect(x: index % columns * width, y: index / columns * height, width: width, height: height)
         }
+
+        func contentsRect(index: Int, columns: Int, sheet: CGImage) -> CGRect {
+            var cell = rect(index: index, columns: columns)
+            // The atlas counts rows from the top; the unflipped macOS layer starts at the bottom.
+            cell.origin.y = CGFloat(sheet.height) - cell.maxY
+            return cell.applying(CGAffineTransform(scaleX: 1 / CGFloat(sheet.width), y: 1 / CGFloat(sheet.height)))
+        }
     }
 
     struct Costume: Decodable {
@@ -82,9 +89,7 @@ private struct MiniLoop: NSViewRepresentable {
         view.wantsLayer = true
         layer.minificationFilter = .linear
         let frames = (0..<clip.frames).map { index in
-            let cell = clip.rect(index: index, columns: manifest.columns)
-            return NSValue(rect: cell.applying(CGAffineTransform(scaleX: 1 / CGFloat(sheet.width),
-                                                               y: 1 / CGFloat(sheet.height))))
+            NSValue(rect: clip.contentsRect(index: index, columns: manifest.columns, sheet: sheet))
         }
         layer.contentsRect = frames[0].rectValue
         let animation = CAKeyframeAnimation(keyPath: "contentsRect")

@@ -2,17 +2,17 @@
 
 NotchBot is a native macOS menu-bar companion for AI coding agents. The notch stays quiet when idle, glows cyan while an agent works, amber when an agent needs you and mint when a task finishes.
 
-Version 2.0.4 supports OpenCode and Claude Code on Apple Silicon Macs running macOS 14 or later.
+Version 2.0.5 supports OpenCode and Claude Code on Apple Silicon Macs running macOS 14 or later.
 
 ## Install
 
-Download `NotchBot-2.0.4.dmg` and `NotchBot-2.0.4.dmg.sha256` from [GitHub Releases](https://github.com/adamdavies/NotchBot/releases/latest). Verify the checksum, quit any running copy, open the DMG, and move NotchBot into `/Applications`, replacing the previous app.
+Download `NotchBot-2.0.5.dmg` and `NotchBot-2.0.5.dmg.sha256` from [GitHub Releases](https://github.com/adamdavies/NotchBot/releases/latest). Verify the checksum, quit any running copy, open the DMG, and move NotchBot into `/Applications`, replacing the previous app.
 
 ```sh
-shasum -a 256 -c NotchBot-2.0.4.dmg.sha256
+shasum -a 256 -c NotchBot-2.0.5.dmg.sha256
 ```
 
-The 2.0.4 DMG contains an ad-hoc signed app without Apple notarization. If macOS blocks the verified download, try opening NotchBot once, then go to **System Settings → Privacy & Security → Open Anyway** and confirm.
+The 2.0.5 DMG contains an ad-hoc signed app without Apple notarization. If macOS blocks the verified download, try opening NotchBot once, then go to **System Settings → Privacy & Security → Open Anyway** and confirm.
 
 Open the fixed robot menu-bar icon and select **Install Integrations** for a first installation. Once integrations are installed and current, that entry reads **Reinstall Integrations** and rewrites the managed files in place.
 
@@ -26,11 +26,11 @@ Integration revision 23 includes OpenCode 2 support and updated Claude Code hook
 - From Level 1, Cat and Dog gain a soft collar halo and matching ground glow: cyan for Cat, warm red for Dog.
 - A rounded robot menu-bar icon that stays the same for all companions. **Appearance** groups the character, hats and panel color controls. Choose **Auto** (the macOS appearance), **Light** or **Dark** for all displays.
 - **Appearance → Notch Aura** turns the glow on or off and sets its intensity to **Subtle**, **Standard** (default) or **Strong**. The glow spreads softly along the top edge of the screen on both sides of the notch. Turning it off preserves your intensity choice and keeps companion animations active.
-- **Appearance → Alert Timeout** quiets Done and Needs Attention animations and glow after **10 seconds** (default), **20 seconds**, **30 seconds**, or **Never**. Hovering or opening the notch acknowledges the current alert immediately. Working activity continues, and unanswered requests remain available in the panel.
+- **Appearance → Alert Timeout** sets how long the Needs Attention wave repeats and the alert glow lasts: **10 seconds** (default), **20 seconds**, **30 seconds**, or **Never**. With Never, the wave continues until the alert is acknowledged or resolved. Hovering or opening the notch acknowledges the current alert immediately. Working activity continues, and unanswered requests remain available in the panel.
 - Character, display, daily coolness, and opt-in estimated daily spend and cost-alert threshold persistence in `UserDefaults`; context-window usage is held in memory only and is never persisted
 - Click the calendar in the activity header to see **Today**: a working-day completion streak and a 26-week GitHub-style grid of daily top-level completions, then completed sessions for the current day, newest first, with source, timing and costs, and subagents grouped under their parent. Weekends neither extend nor break the streak, and an empty today does not break it until the day is over
 - Concurrent session tracking with attention taking priority over working activity
-- By default, hover to see the companion peek out. New requests and completions play a single side animation. These popouts let clicks pass through to the app underneath.
+- By default, hover to see the companion peek out. For Needs Attention, it stays beside the notch and waves. Done plays a single celebration. These popouts let clicks pass through to the app underneath.
 - **Appearance → Always Visible** (off by default) places a clickable miniature to the left of the notch on each selected display while its panel is closed. It shows idle and working animations and reacts to alerts in place instead of peeking out. Click the miniature to open the panel.
 - Click the notch or choose **Show Activity** from the menu. Hovering over the notch or miniature, or opening the panel, acknowledges the presented alert without focusing a terminal or answering a request. The panel stays open until you click outside, click the notch again, press Escape, switch to another app (for example with Command-Tab), or switch Spaces.
 - The activity panel uses native Liquid Glass on macOS 26+ and a native popover material on earlier systems. Increase Contrast or Reduce Transparency switches to an opaque system background. Click the companion in the header to pet it.
@@ -159,7 +159,7 @@ done
 
 The self-contained `Sources/NotchBot/Resources/Sprites/` tree contains the native WebP sheets and manifest. Dog uses the `boxer` artwork. The build script copies the entire tree before signing. `Tools/generate-sprites.swift` only generates the retired Retro atlas.
 
-Always Visible plays dedicated 56 × 60 pixel loops at 60 fps using Core Animation, aligned to the display’s physical pixels. The open panel and brief alerts blend adjacent frames from 20 fps sheets. The miniature exporter renders each frame at 4× size and downsamples it separately before lossless WebP encoding. Run `node Tools/generate-mini-sprites.mjs` from the repository root with Chrome and the sibling `../notch-demo` project’s dependencies installed.
+Always Visible plays dedicated 56 × 60 pixel loops, including the Needs Attention wave, at 60 fps using Core Animation, aligned to the display’s physical pixels. The open panel, notch popouts and miniature celebration blend adjacent frames from 20 fps sheets. The miniature exporter renders each frame at 4× size and downsamples it separately before lossless WebP encoding. Run `node Tools/generate-mini-sprites.mjs` from the repository root with Chrome and the sibling `../notch-demo` project’s dependencies installed.
 
 Regenerate the application icon with:
 
@@ -230,7 +230,7 @@ This figure is context used against the model's full context window, which is wh
 
 The socket is readable and writable only by the current macOS user. This protects against other local user accounts, not other processes running as the same user: a same-user process can inspect integration files or forge local events. See [SECURITY.md](SECURITY.md) for the full threat model.
 
-NotchBot 2.0.4 is not App Sandbox enabled and requests no signing entitlements.
+NotchBot 2.0.5 is not App Sandbox enabled and requests no signing entitlements.
 
 ## License
 

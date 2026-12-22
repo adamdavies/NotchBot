@@ -20,7 +20,7 @@ Permission rows separate the native permission scope from its command, path, URL
 
 Hover tracking is local to the notch. **Always Visible** (off by default) extends the notch’s hover and click target to include the miniature on its left while the panel is closed. The separate artwork window ignores mouse events. While the panel is open, NotchBot observes clicks for outside dismissal without consuming outside clicks. Pointer positions and clicks are not logged or stored. Escape handling is local to the activity panel; there is no global keyboard monitor. The character, Always Visible, panel appearance, aura enablement and intensity, and Christmas hat preferences are local `UserDefaults` values. All character artwork ships in the app.
 
-The alert timeout is a local `UserDefaults` preference (10 seconds by default, 20, 30 or Never). It acknowledges only the currently presented completion or attention alert and never sends a permission decision. Acknowledged attention entries remain in memory as Idle until a new request or lifecycle event needs attention, the session ends, or stale-session cleanup removes them. Unresolved request metadata and permission controls remain available after visual acknowledgement.
+The alert timeout is a local `UserDefaults` preference (10 seconds by default, 20, 30 or Never). The Needs Attention wave repeats while the alert is presented, including in Always Visible mode. The timeout acknowledges only the currently presented completion or attention alert and never sends a permission decision. Acknowledged attention entries remain in memory as Idle until a new request or lifecycle event needs attention, the session ends, or stale-session cleanup removes them. Unresolved request metadata and permission controls remain available after visual acknowledgement.
 
 Unbundled development runs skip macOS notification authorization, delivery and removal. In-app alerts still work.
 
@@ -40,4 +40,4 @@ The integration uses the helper and its `.notchbot-owner` marker, `integration-i
 
 ## Sandbox Status
 
-NotchBot 2.0.4 is not App Sandbox enabled and requests no signing entitlements.
+NotchBot 2.0.5 is not App Sandbox enabled and requests no signing entitlements.

@@ -159,6 +159,7 @@ struct NotchIsland: View {
     private struct AlertTimer: Equatable {
         let alert: ActivityModel.Alert?
         let timeout: AlertTimeout
+        let preview: Bool
     }
 
     @ObservedObject var model: ActivityModel
@@ -179,7 +180,8 @@ struct NotchIsland: View {
 
     var body: some View {
         let height = geometry.coverageHeight
-        let timer = AlertTimer(alert: model.presentedAlert, timeout: appearance.alertTimeout)
+        let timer = AlertTimer(alert: model.presentedAlert, timeout: appearance.alertTimeout,
+                               preview: model.previewState == .attention)
         let shape = UnevenRoundedRectangle(bottomLeadingRadius: 12, bottomTrailingRadius: 12)
         ZStack(alignment: .top) {
             Color.clear
@@ -222,7 +224,13 @@ struct NotchIsland: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .accessibilityHidden(true)
         .task(id: timer) {
-            await model.acknowledgeAfterTimeout(timer.alert, timeout: timer.timeout)
+            if timer.preview {
+                guard timer.timeout != .never else { return }
+                do { try await Task.sleep(for: .seconds(timer.timeout.rawValue)) } catch { return }
+                if state.playback?.action == "Wave" { state.cancel() }
+            } else {
+                await model.acknowledgeAfterTimeout(timer.alert, timeout: timer.timeout)
+            }
         }
         .onChange(of: model.presentedAlert) { _, alert in state.reconcile(alert) }
         .onChange(of: model.attentionSequence) { _, _ in state.notify(model) }
