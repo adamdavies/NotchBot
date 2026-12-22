@@ -76,6 +76,7 @@ struct Companion: View {
     var petting = false
     var exiting = false
     @AppStorage("christmas") private var christmas = false
+    @Environment(\.displayScale) private var displayScale
     @Environment(\.accessibilityReduceMotion) private var still
     @State private var sheet: CGImage?
 
@@ -92,7 +93,9 @@ struct Companion: View {
                 Canvas { context, size in
                     guard let sheet else { return }
                     let scale = CGFloat(manifest.scale)
-                    let image = Image(decorative: sheet, scale: scale).interpolation(.none)
+                    // Odd-height atlas rows alternate sampling phase on 1× displays.
+                    let image = Image(decorative: sheet, scale: scale)
+                        .interpolation(displayScale < scale ? .low : .none)
                     context.clip(to: Path(CGRect(origin: .zero, size: size)))
                     // Blend adjacent atlas cells at display cadence without changing clip duration.
                     context.blendMode = .plusLighter
