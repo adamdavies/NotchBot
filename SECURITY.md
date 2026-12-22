@@ -18,7 +18,7 @@ For an actionable permission, the helper binds a private one-shot `permission-<r
 
 Permission rows separate the native permission scope from its command, path, URL, query, pattern, or description context when available. Both fields are sanitized, independently limited to 240 characters and 1 KiB, retained only in process memory, and never written by NotchBot. OpenCode context is selected from an allowlist of native permission metadata fields; Claude context is selected from the existing allowlisted `tool_input` fields. Unknown raw provider fields are not forwarded. Hovering over the notch or opening activity acknowledges the presented alert without focusing the terminal. Clicking a session row acknowledges that session and focuses the terminal. Neither action sends or hides unresolved requests. Only an explicit permission button sends a provider response. After a response is sent, the controls disappear until the provider reports resolution.
 
-Hover tracking is local to the notch. The separate artwork window ignores mouse events. While the panel is open, NotchBot observes clicks for outside dismissal without consuming outside clicks. Pointer positions and clicks are not logged or stored. Escape handling is local to the activity panel; there is no global keyboard monitor. The character, panel appearance, aura enablement and intensity, and Christmas hat preferences are local `UserDefaults` values. All character artwork ships in the app.
+Hover tracking is local to the notch. **Always Visible** (off by default) extends the notch’s hover and click target to include the miniature on its left while the panel is closed. The separate artwork window ignores mouse events. While the panel is open, NotchBot observes clicks for outside dismissal without consuming outside clicks. Pointer positions and clicks are not logged or stored. Escape handling is local to the activity panel; there is no global keyboard monitor. The character, Always Visible, panel appearance, aura enablement and intensity, and Christmas hat preferences are local `UserDefaults` values. All character artwork ships in the app.
 
 The alert timeout is a local `UserDefaults` preference (10 seconds by default, 20, 30 or Never). It acknowledges only the currently presented completion or attention alert and never sends a permission decision. Acknowledged attention entries remain in memory as Idle until a new request or lifecycle event needs attention, the session ends, or stale-session cleanup removes them. Unresolved request metadata and permission controls remain available after visual acknowledgement.
 
@@ -40,4 +40,4 @@ The integration uses the helper and its `.notchbot-owner` marker, `integration-i
 
 ## Sandbox Status
 
-NotchBot 2.0.3 is not App Sandbox enabled and requests no signing entitlements.
+NotchBot 2.0.4 is not App Sandbox enabled and requests no signing entitlements.

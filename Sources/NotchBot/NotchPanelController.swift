@@ -107,6 +107,8 @@ private final class DisplayPanelController {
         }
         // The drawing window overlaps other apps' tabs. It must never receive a click.
         artwork.ignoresMouseEvents = true
+        // Avoid scaling the panel's text during AppKit's window transition.
+        detail.animationBehavior = .none
         // The card belongs to the Space it was opened on, so a Space swipe slides it away with that
         // Space instead of showing it on the incoming one until the Space-change notification lands.
         detail.collectionBehavior = [.fullScreenAuxiliary, .transient]
@@ -132,13 +134,17 @@ private final class DisplayPanelController {
         sprites.sizingOptions = []
         artwork.contentView = sprites
         artwork.setFrame(geometry.islandFrame, display: true)
-        let host = IslandHost(rootView: NotchButton(model: model, state: island) { [weak self] in
+        let button = NotchButton(model: model, state: island, appearance: appearance,
+                                 geometry: geometry, resize: { [weak panel] frame in
+            panel?.setFrame(frame, display: true)
+        }) { [weak self] in
             guard let self else { return }
             if island.expanded { dismiss() } else { open() }
-        })
+        }
+        let host = IslandHost(rootView: button)
         host.sizingOptions = []
+        panel.setFrame(button.buttonFrame, display: false)
         panel.contentView = host
-        panel.setFrame(geometry.notch, display: true)
         if island.expanded { installCard() }
     }
 

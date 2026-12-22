@@ -28,9 +28,32 @@ import Testing
             }
         }
     }
-    #expect(files.count == 252)
+    #expect(files.count == 357)
+    for action in ["Idle", "Working", "Sleeping"] {
+        let panel = try #require(manifest.clips[action])
+        let mini = try #require(manifest.clips["Mini \(action)"])
+        let fps = try #require(mini.fps)
+        #expect(fps == 60)
+        #expect(mini.loop && mini.width < panel.width && mini.height < panel.height)
+        #expect(Double(mini.frames) / fps == Double(panel.frames) / manifest.fps)
+    }
+    for action in ["Wave", "Success"] {
+        let mini = try #require(manifest.clips["Mini \(action)"])
+        #expect(mini.edge == nil)
+        #expect(mini.frames == manifest.clips[action]?.frames)
+    }
     let missing = await SpriteCache.shared.sheet("missing.webp")
     #expect(missing == nil)
+}
+
+@Test @MainActor func alwaysVisibleIsOptInAndPersists() throws {
+    let suite = "Mini-\(UUID().uuidString)"
+    let defaults = try #require(UserDefaults(suiteName: suite))
+    defer { defaults.removePersistentDomain(forName: suite) }
+    let model = AppearanceModel(defaults: defaults)
+    #expect(!model.alwaysVisible)
+    model.alwaysVisible = true
+    #expect(AppearanceModel(defaults: defaults).alwaysVisible)
 }
 
 @Test func spriteCropsAndPlaybackRespectAtlasBoundaries() throws {
