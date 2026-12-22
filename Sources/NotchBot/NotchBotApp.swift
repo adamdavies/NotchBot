@@ -83,6 +83,7 @@ private struct NotchBotMenu: View {
                     Text(character.displayName).tag(character)
                 }
             }.pickerStyle(.inline)
+            Toggle("Always Visible", isOn: $appearance.alwaysVisible)
             Toggle("Christmas Hats (Levels 3–4)", isOn: $christmas)
             Divider()
             Menu("Notch Aura", systemImage: "sun.max") {

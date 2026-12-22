@@ -11,6 +11,23 @@ struct NotchGeometry {
         NSRect(x: originX, y: screenFrame.maxY - coverageHeight, width: width, height: coverageHeight)
     }
 
+    var miniWidth: CGFloat { (coverageHeight * 160 / 170).rounded() }
+    let miniGap: CGFloat = 5
+
+    func miniFrame(scale: CGFloat) -> CGRect {
+        // Snap from the top left: centering an even-sized sprite in an odd pixel count blurs it.
+        let height = max(1, floor(coverageHeight * 0.88 * scale))
+        let width = (height * 160 / 170).rounded()
+        return CGRect(x: ((miniWidth * scale - width) / 2).rounded() / scale,
+                      y: (coverageHeight * 0.02 * scale).rounded() / scale,
+                      width: width / scale, height: height / scale)
+    }
+
+    func buttonFrame(pinned: Bool) -> NSRect {
+        let extra = pinned ? miniWidth + miniGap : 0
+        return NSRect(x: originX - extra, y: notch.minY, width: width + extra, height: coverageHeight)
+    }
+
     var islandFrame: NSRect {
         let spread = min(160, max(38, (screenFrame.width - width) / 2))
         return NSRect(x: originX - spread, y: notch.minY - 42,

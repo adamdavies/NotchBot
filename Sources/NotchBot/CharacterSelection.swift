@@ -32,6 +32,10 @@ enum AuraIntensity: String, CaseIterable {
 
 @MainActor
 final class AppearanceModel: ObservableObject {
+    @Published var alwaysVisible: Bool {
+        didSet { defaults.set(alwaysVisible, forKey: "alwaysVisible") }
+    }
+
     @Published var alertTimeout: AlertTimeout {
         didSet { defaults.set(alertTimeout.rawValue, forKey: "alertTimeout") }
     }
@@ -58,6 +62,7 @@ final class AppearanceModel: ObservableObject {
 
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
+        alwaysVisible = defaults.bool(forKey: "alwaysVisible")
         alertTimeout = (defaults.object(forKey: "alertTimeout") as? Int).flatMap(AlertTimeout.init(rawValue:)) ?? .ten
         auraEnabled = defaults.object(forKey: "auraEnabled") as? Bool ?? true
         auraIntensity = defaults.string(forKey: "auraIntensity").flatMap(AuraIntensity.init) ?? .standard

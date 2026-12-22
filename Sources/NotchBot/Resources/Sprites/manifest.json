@@ -97,6 +97,44 @@
       "edge": 36,
       "loopStart": 10,
       "loopEndExclusive": 74
+    },
+    "Mini Wave": {
+      "width": 64,
+      "height": 68,
+      "frames": 61,
+      "loop": false,
+      "surface": "mini"
+    },
+    "Mini Success": {
+      "width": 64,
+      "height": 68,
+      "frames": 61,
+      "loop": false,
+      "surface": "mini"
+    },
+    "Mini Idle": {
+      "width": 56,
+      "height": 60,
+      "frames": 192,
+      "fps": 60,
+      "loop": true,
+      "surface": "mini"
+    },
+    "Mini Working": {
+      "width": 56,
+      "height": 60,
+      "frames": 192,
+      "fps": 60,
+      "loop": true,
+      "surface": "mini"
+    },
+    "Mini Sleeping": {
+      "width": 56,
+      "height": 60,
+      "frames": 192,
+      "fps": 60,
+      "loop": true,
+      "surface": "mini"
     }
   },
   "costumes": [
@@ -116,7 +154,12 @@
         "Wave": "robot/tier-0/wave.webp",
         "Success": "robot/tier-0/success.webp",
         "Hold": "robot/tier-0/hold.webp",
-        "Hover": "robot/tier-0/hover.webp"
+        "Hover": "robot/tier-0/hover.webp",
+        "Mini Wave": "robot/tier-0/mini-wave.webp",
+        "Mini Success": "robot/tier-0/mini-success.webp",
+        "Mini Idle": "robot/tier-0/mini-idle.webp",
+        "Mini Working": "robot/tier-0/mini-working.webp",
+        "Mini Sleeping": "robot/tier-0/mini-sleeping.webp"
       }
     },
     {
@@ -135,7 +178,12 @@
         "Wave": "robot/tier-1/wave.webp",
         "Success": "robot/tier-1/success.webp",
         "Hold": "robot/tier-1/hold.webp",
-        "Hover": "robot/tier-1/hover.webp"
+        "Hover": "robot/tier-1/hover.webp",
+        "Mini Wave": "robot/tier-1/mini-wave.webp",
+        "Mini Success": "robot/tier-1/mini-success.webp",
+        "Mini Idle": "robot/tier-1/mini-idle.webp",
+        "Mini Working": "robot/tier-1/mini-working.webp",
+        "Mini Sleeping": "robot/tier-1/mini-sleeping.webp"
       }
     },
     {
@@ -154,7 +202,12 @@
         "Wave": "robot/tier-2/wave.webp",
         "Success": "robot/tier-2/success.webp",
         "Hold": "robot/tier-2/hold.webp",
-        "Hover": "robot/tier-2/hover.webp"
+        "Hover": "robot/tier-2/hover.webp",
+        "Mini Wave": "robot/tier-2/mini-wave.webp",
+        "Mini Success": "robot/tier-2/mini-success.webp",
+        "Mini Idle": "robot/tier-2/mini-idle.webp",
+        "Mini Working": "robot/tier-2/mini-working.webp",
+        "Mini Sleeping": "robot/tier-2/mini-sleeping.webp"
       }
     },
     {
@@ -173,7 +226,12 @@
         "Wave": "robot/tier-3/wave.webp",
         "Success": "robot/tier-3/success.webp",
         "Hold": "robot/tier-3/hold.webp",
-        "Hover": "robot/tier-3/hover.webp"
+        "Hover": "robot/tier-3/hover.webp",
+        "Mini Wave": "robot/tier-3/mini-wave.webp",
+        "Mini Success": "robot/tier-3/mini-success.webp",
+        "Mini Idle": "robot/tier-3/mini-idle.webp",
+        "Mini Working": "robot/tier-3/mini-working.webp",
+        "Mini Sleeping": "robot/tier-3/mini-sleeping.webp"
       }
     },
     {
@@ -192,7 +250,12 @@
         "Wave": "robot/tier-3-christmas/wave.webp",
         "Success": "robot/tier-3-christmas/success.webp",
         "Hold": "robot/tier-3-christmas/hold.webp",
-        "Hover": "robot/tier-3-christmas/hover.webp"
+        "Hover": "robot/tier-3-christmas/hover.webp",
+        "Mini Wave": "robot/tier-3-christmas/mini-wave.webp",
+        "Mini Success": "robot/tier-3-christmas/mini-success.webp",
+        "Mini Idle": "robot/tier-3-christmas/mini-idle.webp",
+        "Mini Working": "robot/tier-3-christmas/mini-working.webp",
+        "Mini Sleeping": "robot/tier-3-christmas/mini-sleeping.webp"
       }
     },
     {
@@ -211,7 +274,12 @@
         "Wave": "robot/tier-4/wave.webp",
         "Success": "robot/tier-4/success.webp",
         "Hold": "robot/tier-4/hold.webp",
-        "Hover": "robot/tier-4/hover.webp"
+        "Hover": "robot/tier-4/hover.webp",
+        "Mini Wave": "robot/tier-4/mini-wave.webp",
+        "Mini Success": "robot/tier-4/mini-success.webp",
+        "Mini Idle": "robot/tier-4/mini-idle.webp",
+        "Mini Working": "robot/tier-4/mini-working.webp",
+        "Mini Sleeping": "robot/tier-4/mini-sleeping.webp"
       }
     },
     {
@@ -230,7 +298,12 @@
         "Wave": "robot/tier-4-christmas/wave.webp",
         "Success": "robot/tier-4-christmas/success.webp",
         "Hold": "robot/tier-4-christmas/hold.webp",
-        "Hover": "robot/tier-4-christmas/hover.webp"
+        "Hover": "robot/tier-4-christmas/hover.webp",
+        "Mini Wave": "robot/tier-4-christmas/mini-wave.webp",
+        "Mini Success": "robot/tier-4-christmas/mini-success.webp",
+        "Mini Idle": "robot/tier-4-christmas/mini-idle.webp",
+        "Mini Working": "robot/tier-4-christmas/mini-working.webp",
+        "Mini Sleeping": "robot/tier-4-christmas/mini-sleeping.webp"
       }
     },
     {
@@ -249,7 +322,12 @@
         "Wave": "cat/tier-0/wave.webp",
         "Success": "cat/tier-0/success.webp",
         "Hold": "cat/tier-0/hold.webp",
-        "Hover": "cat/tier-0/hover.webp"
+        "Hover": "cat/tier-0/hover.webp",
+        "Mini Wave": "cat/tier-0/mini-wave.webp",
+        "Mini Success": "cat/tier-0/mini-success.webp",
+        "Mini Idle": "cat/tier-0/mini-idle.webp",
+        "Mini Working": "cat/tier-0/mini-working.webp",
+        "Mini Sleeping": "cat/tier-0/mini-sleeping.webp"
       }
     },
     {
@@ -268,7 +346,12 @@
         "Wave": "cat/tier-1/wave.webp",
         "Success": "cat/tier-1/success.webp",
         "Hold": "cat/tier-1/hold.webp",
-        "Hover": "cat/tier-1/hover.webp"
+        "Hover": "cat/tier-1/hover.webp",
+        "Mini Wave": "cat/tier-1/mini-wave.webp",
+        "Mini Success": "cat/tier-1/mini-success.webp",
+        "Mini Idle": "cat/tier-1/mini-idle.webp",
+        "Mini Working": "cat/tier-1/mini-working.webp",
+        "Mini Sleeping": "cat/tier-1/mini-sleeping.webp"
       }
     },
     {
@@ -287,7 +370,12 @@
         "Wave": "cat/tier-2/wave.webp",
         "Success": "cat/tier-2/success.webp",
         "Hold": "cat/tier-2/hold.webp",
-        "Hover": "cat/tier-2/hover.webp"
+        "Hover": "cat/tier-2/hover.webp",
+        "Mini Wave": "cat/tier-2/mini-wave.webp",
+        "Mini Success": "cat/tier-2/mini-success.webp",
+        "Mini Idle": "cat/tier-2/mini-idle.webp",
+        "Mini Working": "cat/tier-2/mini-working.webp",
+        "Mini Sleeping": "cat/tier-2/mini-sleeping.webp"
       }
     },
     {
@@ -306,7 +394,12 @@
         "Wave": "cat/tier-3/wave.webp",
         "Success": "cat/tier-3/success.webp",
         "Hold": "cat/tier-3/hold.webp",
-        "Hover": "cat/tier-3/hover.webp"
+        "Hover": "cat/tier-3/hover.webp",
+        "Mini Wave": "cat/tier-3/mini-wave.webp",
+        "Mini Success": "cat/tier-3/mini-success.webp",
+        "Mini Idle": "cat/tier-3/mini-idle.webp",
+        "Mini Working": "cat/tier-3/mini-working.webp",
+        "Mini Sleeping": "cat/tier-3/mini-sleeping.webp"
       }
     },
     {
@@ -325,7 +418,12 @@
         "Wave": "cat/tier-3-christmas/wave.webp",
         "Success": "cat/tier-3-christmas/success.webp",
         "Hold": "cat/tier-3-christmas/hold.webp",
-        "Hover": "cat/tier-3-christmas/hover.webp"
+        "Hover": "cat/tier-3-christmas/hover.webp",
+        "Mini Wave": "cat/tier-3-christmas/mini-wave.webp",
+        "Mini Success": "cat/tier-3-christmas/mini-success.webp",
+        "Mini Idle": "cat/tier-3-christmas/mini-idle.webp",
+        "Mini Working": "cat/tier-3-christmas/mini-working.webp",
+        "Mini Sleeping": "cat/tier-3-christmas/mini-sleeping.webp"
       }
     },
     {
@@ -344,7 +442,12 @@
         "Wave": "cat/tier-4/wave.webp",
         "Success": "cat/tier-4/success.webp",
         "Hold": "cat/tier-4/hold.webp",
-        "Hover": "cat/tier-4/hover.webp"
+        "Hover": "cat/tier-4/hover.webp",
+        "Mini Wave": "cat/tier-4/mini-wave.webp",
+        "Mini Success": "cat/tier-4/mini-success.webp",
+        "Mini Idle": "cat/tier-4/mini-idle.webp",
+        "Mini Working": "cat/tier-4/mini-working.webp",
+        "Mini Sleeping": "cat/tier-4/mini-sleeping.webp"
       }
     },
     {
@@ -363,7 +466,12 @@
         "Wave": "cat/tier-4-christmas/wave.webp",
         "Success": "cat/tier-4-christmas/success.webp",
         "Hold": "cat/tier-4-christmas/hold.webp",
-        "Hover": "cat/tier-4-christmas/hover.webp"
+        "Hover": "cat/tier-4-christmas/hover.webp",
+        "Mini Wave": "cat/tier-4-christmas/mini-wave.webp",
+        "Mini Success": "cat/tier-4-christmas/mini-success.webp",
+        "Mini Idle": "cat/tier-4-christmas/mini-idle.webp",
+        "Mini Working": "cat/tier-4-christmas/mini-working.webp",
+        "Mini Sleeping": "cat/tier-4-christmas/mini-sleeping.webp"
       }
     },
     {
@@ -382,7 +490,12 @@
         "Wave": "boxer/tier-0/wave.webp",
         "Success": "boxer/tier-0/success.webp",
         "Hold": "boxer/tier-0/hold.webp",
-        "Hover": "boxer/tier-0/hover.webp"
+        "Hover": "boxer/tier-0/hover.webp",
+        "Mini Wave": "boxer/tier-0/mini-wave.webp",
+        "Mini Success": "boxer/tier-0/mini-success.webp",
+        "Mini Idle": "boxer/tier-0/mini-idle.webp",
+        "Mini Working": "boxer/tier-0/mini-working.webp",
+        "Mini Sleeping": "boxer/tier-0/mini-sleeping.webp"
       }
     },
     {
@@ -401,7 +514,12 @@
         "Wave": "boxer/tier-1/wave.webp",
         "Success": "boxer/tier-1/success.webp",
         "Hold": "boxer/tier-1/hold.webp",
-        "Hover": "boxer/tier-1/hover.webp"
+        "Hover": "boxer/tier-1/hover.webp",
+        "Mini Wave": "boxer/tier-1/mini-wave.webp",
+        "Mini Success": "boxer/tier-1/mini-success.webp",
+        "Mini Idle": "boxer/tier-1/mini-idle.webp",
+        "Mini Working": "boxer/tier-1/mini-working.webp",
+        "Mini Sleeping": "boxer/tier-1/mini-sleeping.webp"
       }
     },
     {
@@ -420,7 +538,12 @@
         "Wave": "boxer/tier-2/wave.webp",
         "Success": "boxer/tier-2/success.webp",
         "Hold": "boxer/tier-2/hold.webp",
-        "Hover": "boxer/tier-2/hover.webp"
+        "Hover": "boxer/tier-2/hover.webp",
+        "Mini Wave": "boxer/tier-2/mini-wave.webp",
+        "Mini Success": "boxer/tier-2/mini-success.webp",
+        "Mini Idle": "boxer/tier-2/mini-idle.webp",
+        "Mini Working": "boxer/tier-2/mini-working.webp",
+        "Mini Sleeping": "boxer/tier-2/mini-sleeping.webp"
       }
     },
     {
@@ -439,7 +562,12 @@
         "Wave": "boxer/tier-3/wave.webp",
         "Success": "boxer/tier-3/success.webp",
         "Hold": "boxer/tier-3/hold.webp",
-        "Hover": "boxer/tier-3/hover.webp"
+        "Hover": "boxer/tier-3/hover.webp",
+        "Mini Wave": "boxer/tier-3/mini-wave.webp",
+        "Mini Success": "boxer/tier-3/mini-success.webp",
+        "Mini Idle": "boxer/tier-3/mini-idle.webp",
+        "Mini Working": "boxer/tier-3/mini-working.webp",
+        "Mini Sleeping": "boxer/tier-3/mini-sleeping.webp"
       }
     },
     {
@@ -458,7 +586,12 @@
         "Wave": "boxer/tier-3-christmas/wave.webp",
         "Success": "boxer/tier-3-christmas/success.webp",
         "Hold": "boxer/tier-3-christmas/hold.webp",
-        "Hover": "boxer/tier-3-christmas/hover.webp"
+        "Hover": "boxer/tier-3-christmas/hover.webp",
+        "Mini Wave": "boxer/tier-3-christmas/mini-wave.webp",
+        "Mini Success": "boxer/tier-3-christmas/mini-success.webp",
+        "Mini Idle": "boxer/tier-3-christmas/mini-idle.webp",
+        "Mini Working": "boxer/tier-3-christmas/mini-working.webp",
+        "Mini Sleeping": "boxer/tier-3-christmas/mini-sleeping.webp"
       }
     },
     {
@@ -477,7 +610,12 @@
         "Wave": "boxer/tier-4/wave.webp",
         "Success": "boxer/tier-4/success.webp",
         "Hold": "boxer/tier-4/hold.webp",
-        "Hover": "boxer/tier-4/hover.webp"
+        "Hover": "boxer/tier-4/hover.webp",
+        "Mini Wave": "boxer/tier-4/mini-wave.webp",
+        "Mini Success": "boxer/tier-4/mini-success.webp",
+        "Mini Idle": "boxer/tier-4/mini-idle.webp",
+        "Mini Working": "boxer/tier-4/mini-working.webp",
+        "Mini Sleeping": "boxer/tier-4/mini-sleeping.webp"
       }
     },
     {
@@ -496,7 +634,12 @@
         "Wave": "boxer/tier-4-christmas/wave.webp",
         "Success": "boxer/tier-4-christmas/success.webp",
         "Hold": "boxer/tier-4-christmas/hold.webp",
-        "Hover": "boxer/tier-4-christmas/hover.webp"
+        "Hover": "boxer/tier-4-christmas/hover.webp",
+        "Mini Wave": "boxer/tier-4-christmas/mini-wave.webp",
+        "Mini Success": "boxer/tier-4-christmas/mini-success.webp",
+        "Mini Idle": "boxer/tier-4-christmas/mini-idle.webp",
+        "Mini Working": "boxer/tier-4-christmas/mini-working.webp",
+        "Mini Sleeping": "boxer/tier-4-christmas/mini-sleeping.webp"
       }
     }
   ],

@@ -48,6 +48,40 @@ private actor ControlledSleeper {
     }
 }
 
+@Test @MainActor func pinnedCompanionReturnsWithoutHoverAfterClosingActivity() async throws {
+    _ = NSApplication.shared
+    let fixture = try makeModelFixture()
+    defer { fixture.cleanup() }
+    let appearance = AppearanceModel(defaults: fixture.defaults)
+    let state = IslandState()
+    let geometry = NotchGeometry(screenFrame: NSRect(x: 0, y: 0, width: 1440, height: 900),
+                                 originX: 640, width: 160, coverageHeight: 24, hasPhysicalNotch: false)
+    let window = NSPanel(contentRect: geometry.notch, styleMask: [.borderless, .nonactivatingPanel],
+                         backing: .buffered, defer: false)
+    let host = NSHostingView(rootView: NotchButton(
+        model: fixture.model, state: state, appearance: appearance, geometry: geometry,
+        resize: { window.setFrame($0, display: true) }, toggle: {}
+    ))
+    host.sizingOptions = []
+    window.contentView = host
+    defer { window.contentView = nil }
+    func width() async -> CGFloat {
+        for _ in 0..<4 {
+            host.layoutSubtreeIfNeeded()
+            await Task.yield()
+        }
+        return window.frame.width
+    }
+    #expect(await width() == geometry.width)
+    appearance.alwaysVisible = true
+    #expect(await width() > geometry.width)
+    state.open(model: fixture.model)
+    #expect(await width() == geometry.width)
+    state.close()
+    #expect(await width() > geometry.width)
+    #expect(state.playback == nil)
+}
+
 @Test @MainActor func activityPanelFitsWrappedRequestsAndCapsLongQueues() async throws {
     _ = NSApplication.shared
     let fixture = try makeModelFixture()

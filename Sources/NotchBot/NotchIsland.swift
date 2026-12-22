@@ -124,17 +124,34 @@ struct LayerPulse<Content: View>: NSViewRepresentable {
 struct NotchButton: View {
     let model: ActivityModel
     @ObservedObject var state: IslandState
+    @ObservedObject var appearance: AppearanceModel
+    let geometry: NotchGeometry
+    let resize: (NSRect) -> Void
     let toggle: () -> Void
 
+    private var pinned: Bool { appearance.alwaysVisible && !state.expanded && geometry.coverageHeight > 0 }
+    var buttonFrame: NSRect { geometry.buttonFrame(pinned: pinned) }
+
     var body: some View {
-        UnevenRoundedRectangle(bottomLeadingRadius: 12, bottomTrailingRadius: 12)
-            .fill(.black)
-            .onHover { state.hover($0, model: model) }
-            .onTapGesture(perform: toggle)
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel(state.expanded ? "Hide activity" : "Show activity")
-            .accessibilityAddTraits(.isButton)
-            .accessibilityAction { toggle() }
+        HStack(spacing: geometry.miniGap) {
+            if pinned {
+                MiniCompanion(model: model, character: appearance.character, playback: state.playback,
+                              geometry: geometry)
+            }
+            UnevenRoundedRectangle(bottomLeadingRadius: 12, bottomTrailingRadius: 12)
+                .fill(.black)
+                .frame(width: geometry.width)
+        }
+        .environment(\.layoutDirection, .leftToRight)
+        .frame(width: buttonFrame.width, height: buttonFrame.height)
+        .onChange(of: buttonFrame) { _, frame in resize(frame) }
+        .contentShape(Rectangle())
+        .onHover { state.hover($0, model: model) }
+        .onTapGesture(perform: toggle)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(state.expanded ? "Hide activity" : "Show activity")
+        .accessibilityAddTraits(.isButton)
+        .accessibilityAction { toggle() }
     }
 }
 
@@ -192,7 +209,7 @@ struct NotchIsland: View {
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
                 }
             }
-            if let playback = state.playback, let manifest = SpriteManifest.shared,
+            if !appearance.alwaysVisible, let playback = state.playback, let manifest = SpriteManifest.shared,
                let clip = manifest.clips[playback.action] {
                 let edge = CGFloat(clip.edge ?? 0) / CGFloat(manifest.scale)
                 Companion(character: appearance.character, tier: model.displayedCoolnessTier.rawValue,

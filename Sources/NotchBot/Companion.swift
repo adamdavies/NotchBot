@@ -5,6 +5,7 @@ import ImageIO
 struct SpriteManifest: Decodable {
     struct Clip: Decodable {
         let width, height, frames: Int
+        let fps: Double?
         let loop: Bool
         let loopStart, loopEndExclusive, offsetY, edge: Int?
         let base: String?
@@ -68,6 +69,38 @@ actor SpriteCache {
     }
 }
 
+// Let the render server play persistent loops without waking SwiftUI every frame.
+private struct MiniLoop: NSViewRepresentable {
+    let sheet: CGImage
+    let clip: SpriteManifest.Clip
+    let manifest: SpriteManifest
+
+    func makeNSView(context: Context) -> NSView {
+        let view = NSView()
+        let layer = CALayer()
+        view.layer = layer
+        view.wantsLayer = true
+        layer.minificationFilter = .linear
+        let frames = (0..<clip.frames).map { index in
+            let cell = clip.rect(index: index, columns: manifest.columns)
+            return NSValue(rect: cell.applying(CGAffineTransform(scaleX: 1 / CGFloat(sheet.width),
+                                                               y: 1 / CGFloat(sheet.height))))
+        }
+        layer.contentsRect = frames[0].rectValue
+        let animation = CAKeyframeAnimation(keyPath: "contentsRect")
+        animation.values = frames
+        animation.calculationMode = .discrete
+        animation.duration = Double(clip.frames) / (clip.fps ?? manifest.fps)
+        animation.repeatCount = .infinity
+        layer.add(animation, forKey: "sprite")
+        return view
+    }
+
+    func updateNSView(_ view: NSView, context: Context) {
+        view.layer?.contents = sheet
+    }
+}
+
 struct Companion: View {
     let character: NotchCharacter
     let tier: Int
@@ -75,6 +108,7 @@ struct Companion: View {
     let start: TimeInterval
     var petting = false
     var exiting = false
+    var miniSize: CGSize?
     @AppStorage("christmas") private var christmas = false
     @Environment(\.displayScale) private var displayScale
     @Environment(\.accessibilityReduceMotion) private var still
@@ -84,36 +118,52 @@ struct Companion: View {
         if let manifest = SpriteManifest.shared, let clip = manifest.clips[action],
            let file = manifest.file(character, tier: tier, christmas: christmas,
                                     clip: petting ? manifest.clips.first { $0.value.base == action }?.key ?? action : action) {
-            // Cap at 60 Hz: crossfading a 20 fps clip gains nothing visible on 120 Hz displays.
-            TimelineView(.animation(minimumInterval: 1 / 60, paused: still)) { _ in
-                let elapsed = max(0, ProcessInfo.processInfo.systemUptime - start)
-                let position = still ? (clip.edge == nil ? 0.0 : 15.0) : elapsed * manifest.fps
-                let tick = Int(position)
-                let fraction = position - Double(tick)
-                Canvas { context, size in
-                    guard let sheet else { return }
-                    let scale = CGFloat(manifest.scale)
-                    // Odd-height atlas rows alternate sampling phase on 1× displays.
-                    let image = Image(decorative: sheet, scale: scale)
-                        .interpolation(displayScale < scale ? .low : .none)
-                    context.clip(to: Path(CGRect(origin: .zero, size: size)))
-                    // Blend adjacent atlas cells at display cadence without changing clip duration.
-                    context.blendMode = .plusLighter
-                    for (time, weight) in [(tick, 1 - fraction), (tick + 1, fraction)] where weight > 0 {
-                        let index = clip.index(tick: time, exiting: exiting)
-                        let cell = clip.rect(index: index, columns: manifest.columns)
-                        context.opacity = weight
-                        context.draw(image, at: CGPoint(x: -cell.minX / scale, y: -cell.minY / scale), anchor: .topLeading)
+            let scale = miniSize.map { CGFloat(clip.height) / $0.height } ?? CGFloat(manifest.scale)
+            Group {
+                if miniSize != nil, clip.loop, !still {
+                    if let sheet {
+                        MiniLoop(sheet: sheet, clip: clip, manifest: manifest)
+                            .allowsHitTesting(false)
+                    } else {
+                        Color.clear
                     }
+                } else {
+                    canvas(clip: clip, manifest: manifest, scale: scale)
                 }
             }
-            .frame(width: CGFloat(clip.width) / CGFloat(manifest.scale),
-                   height: CGFloat(clip.height) / CGFloat(manifest.scale))
+            .frame(width: miniSize?.width ?? CGFloat(clip.width) / scale, height: CGFloat(clip.height) / scale)
             .task(id: file) {
                 let image = await SpriteCache.shared.sheet(file)
                 if !Task.isCancelled { sheet = image }
             }
             .accessibilityHidden(true)
+        }
+    }
+
+    private func canvas(clip: SpriteManifest.Clip, manifest: SpriteManifest, scale: CGFloat) -> some View {
+        TimelineView(.animation(minimumInterval: 1 / 60, paused: still)) { _ in
+            let elapsed = max(0, ProcessInfo.processInfo.systemUptime - start)
+            let position = still ? (clip.edge == nil ? 0.0 : 15.0) : elapsed * (clip.fps ?? manifest.fps)
+            let tick = Int(position)
+            let fraction = position - Double(tick)
+            Canvas { [sheet] context, size in
+                guard let sheet else { return }
+                // Odd-height atlas rows alternate sampling phase on 1× displays.
+                let image = Image(decorative: sheet, scale: scale)
+                    .interpolation(displayScale < scale ? .low : .none)
+                context.clip(to: Path(CGRect(origin: .zero, size: size)))
+                if miniSize != nil {
+                    context.scaleBy(x: size.width * scale / CGFloat(clip.width), y: 1)
+                }
+                // Blend adjacent atlas cells at display cadence without changing clip duration.
+                context.blendMode = .plusLighter
+                for (time, weight) in [(tick, 1 - fraction), (tick + 1, fraction)] where weight > 0 {
+                    let index = clip.index(tick: time, exiting: exiting)
+                    let cell = clip.rect(index: index, columns: manifest.columns)
+                    context.opacity = weight
+                    context.draw(image, at: CGPoint(x: -cell.minX / scale, y: -cell.minY / scale), anchor: .topLeading)
+                }
+            }
         }
     }
 }
@@ -128,6 +178,34 @@ struct PetReaction {
     func active(at time: TimeInterval) -> Bool { time < deadline }
 }
 
+extension ActivityModel {
+    var companionAction: String {
+        if previewSleeping { return "Sleeping" }
+        let working = previewState.map { $0 == .working } ?? activeSessions.contains { $0.state == .working }
+        return working ? "Working" : "Idle"
+    }
+}
+
+struct MiniCompanion: View {
+    @ObservedObject var model: ActivityModel
+    let character: NotchCharacter
+    let playback: IslandState.Playback?
+    let geometry: NotchGeometry
+    @Environment(\.displayScale) private var displayScale
+    @State private var start = ProcessInfo.processInfo.systemUptime
+
+    var body: some View {
+        let alert = playback.flatMap { $0.side ? $0 : nil }
+        let action = "Mini \(alert?.action ?? model.companionAction)"
+        let frame = geometry.miniFrame(scale: displayScale)
+        Companion(character: character, tier: model.displayedCoolnessTier.rawValue,
+                  action: action, start: alert?.start ?? start, miniSize: frame.size)
+            .id(action)
+            .offset(x: frame.minX, y: frame.minY)
+            .frame(width: geometry.miniWidth, height: geometry.coverageHeight, alignment: .topLeading)
+    }
+}
+
 struct PanelCompanion: View {
     @ObservedObject var model: ActivityModel
     let character: NotchCharacter
@@ -139,9 +217,7 @@ struct PanelCompanion: View {
 
     private var action: String {
         if levelStart != nil { return "Level up" }
-        if model.previewSleeping { return "Sleeping" }
-        let working = model.previewState.map { $0 == .working } ?? model.activeSessions.contains { $0.state == .working }
-        return working ? "Working" : "Idle"
+        return model.companionAction
     }
 
     private func stroke() {

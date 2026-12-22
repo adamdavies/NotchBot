@@ -134,13 +134,17 @@ private final class DisplayPanelController {
         sprites.sizingOptions = []
         artwork.contentView = sprites
         artwork.setFrame(geometry.islandFrame, display: true)
-        let host = IslandHost(rootView: NotchButton(model: model, state: island) { [weak self] in
+        let button = NotchButton(model: model, state: island, appearance: appearance,
+                                 geometry: geometry, resize: { [weak panel] frame in
+            panel?.setFrame(frame, display: true)
+        }) { [weak self] in
             guard let self else { return }
             if island.expanded { dismiss() } else { open() }
-        })
+        }
+        let host = IslandHost(rootView: button)
         host.sizingOptions = []
+        panel.setFrame(button.buttonFrame, display: false)
         panel.contentView = host
-        panel.setFrame(geometry.notch, display: true)
         if island.expanded { installCard() }
     }
 

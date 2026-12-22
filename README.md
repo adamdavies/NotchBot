@@ -30,8 +30,9 @@ Integration revision 23 includes OpenCode 2 support and updated Claude Code hook
 - Character, display, daily coolness, and opt-in estimated daily spend and cost-alert threshold persistence in `UserDefaults`; context-window usage is held in memory only and is never persisted
 - Click the calendar in the activity header to see **Today**: a working-day completion streak and a 26-week GitHub-style grid of daily top-level completions, then completed sessions for the current day, newest first, with source, timing and costs, and subagents grouped under their parent. Weekends neither extend nor break the streak, and an empty today does not break it until the day is over
 - Concurrent session tracking with attention taking priority over working activity
-- Hover to see the companion peek out. New requests and completions play a single side animation. Hovering or opening acknowledges the presented alert without focusing a terminal or answering a request.
-- Click the notch or choose **Show Activity** from the menu. Peeking and waving companions let clicks pass through to the app underneath. The panel stays open until you click outside, click the notch again, press Escape, switch to another app (for example with Command-Tab), or switch Spaces.
+- By default, hover to see the companion peek out. New requests and completions play a single side animation. These popouts let clicks pass through to the app underneath.
+- **Appearance → Always Visible** (off by default) places a clickable miniature to the left of the notch on each selected display while its panel is closed. It shows idle and working animations and reacts to alerts in place instead of peeking out. Click the miniature to open the panel.
+- Click the notch or choose **Show Activity** from the menu. Hovering over the notch or miniature, or opening the panel, acknowledges the presented alert without focusing a terminal or answering a request. The panel stays open until you click outside, click the notch again, press Escape, switch to another app (for example with Command-Tab), or switch Spaces.
 - The activity panel uses native Liquid Glass on macOS 26+ and a native popover material on earlier systems. Increase Contrast or Reduce Transparency switches to an opaque system background. Click the companion in the header to pet it.
 - Subagents are grouped beneath their parent task and count as active bots; successful subagent completion removes the child without triggering attention
 - Permission rows separate the requested scope from bounded native command, path, or resource context and include **Allow Once**, **Always**, and **Decline** controls; Claude's **Always** control appears only for one unambiguous native suggestion
@@ -157,6 +158,8 @@ done
 ## Artwork
 
 The self-contained `Sources/NotchBot/Resources/Sprites/` tree contains the native WebP sheets and manifest. Dog uses the `boxer` artwork. The build script copies the entire tree before signing. `Tools/generate-sprites.swift` only generates the retired Retro atlas.
+
+Always Visible plays dedicated 56 × 60 pixel loops at 60 fps using Core Animation, aligned to the display’s physical pixels. The open panel and brief alerts blend adjacent frames from 20 fps sheets. The miniature exporter renders each frame at 4× size and downsamples it separately before lossless WebP encoding. Run `node Tools/generate-mini-sprites.mjs` from the repository root with Chrome and the sibling `../notch-demo` project’s dependencies installed.
 
 Regenerate the application icon with:
 
