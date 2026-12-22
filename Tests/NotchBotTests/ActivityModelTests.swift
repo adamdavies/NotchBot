@@ -124,7 +124,12 @@ private actor ControlledSleeper {
     navigation.select(.today)
     // An empty Today still shows the streak and history grid, then shrinks well below the cap.
     let today = await measure()
-    #expect(today > 240 && today < 340)
+    #expect((240..<352).contains(today))
+    navigation.select(.wardrobe)
+    let wardrobe = await measure()
+    #expect((400...480).contains(wardrobe))
+    navigation.reset()
+    #expect(await measure() == 480)
 }
 
 @Test @MainActor func alertTimeoutQuietsDoneAndAttentionWithoutAnsweringRequests() async throws {
@@ -359,12 +364,22 @@ private actor ControlledSleeper {
     #expect(fixture.defaults.double(forKey: DailyCostPreference.totalKey) == 0.25)
 }
 
-@Test @MainActor func persistedCapProgressResetsToBaseAcrossDayRollover() throws {
+@Test @MainActor func upgradeCreditsOnlyOnceAndPreservesProgressAcrossDays() throws {
     let fixture = try makeModelFixture(initialCompletionCount: 150)
     defer { fixture.cleanup() }
 
     #expect(fixture.model.dailyCompletionCount == 150)
-    #expect(fixture.model.coolnessTier == .cap)
+    #expect(fixture.model.progression.level == 1)
+    #expect(fixture.model.progression.balance == 10)
+    #expect(fixture.model.welcome)
+    fixture.model.dismissWelcome()
+    fixture.model.choose(.lilac, for: .robot, removing: false)
+    for n in 0..<10 {
+        let event = completionEvent("run-\(n)", at: fixture.clock.now)
+        fixture.model.receive(event)
+        fixture.model.receive(event)
+    }
+    #expect(fixture.model.rewardLevel == 2)
 
     fixture.clock.now = fixture.clock.now.addingTimeInterval(24 * 60 * 60)
     fixture.model.receive(AgentEvent(
@@ -375,7 +390,11 @@ private actor ControlledSleeper {
     ))
 
     #expect(fixture.model.dailyCompletionCount == 0)
-    #expect(fixture.model.coolnessTier == .base)
+    #expect(fixture.model.progression.balance == 3)
+    let restarted = ActivityModel(defaults: fixture.defaults, now: fixture.clock.now, enableBackgroundMaintenance: false)
+    defer { restarted.shutdown() }
+    #expect(!restarted.welcome)
+    #expect(restarted.progression == fixture.model.progression)
     #expect(fixture.defaults.integer(forKey: DailyCoolnessPreference.countKey) == 0)
 }
 

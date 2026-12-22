@@ -30,17 +30,10 @@ struct SpriteManifest: Decodable {
         }
     }
 
-    struct Costume: Decodable {
-        let pet: String
-        let tier: Int
-        let christmas: Bool
-        let files: [String: String]
-    }
-
     let columns, scale, pettingReleaseMs: Int
     let fps: Double
     let clips: [String: Clip]
-    let costumes: [Costume]
+    let layers: [String: [String: String]]
 
     static let directory = Bundle.main.url(forResource: "Sprites", withExtension: nil)
         ?? URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("Resources/Sprites")
@@ -48,11 +41,17 @@ struct SpriteManifest: Decodable {
         Self.self, from: Data(contentsOf: directory.appendingPathComponent("manifest.json"))
     )
 
-    func file(_ character: NotchCharacter, tier: Int, christmas: Bool, clip: String) -> String? {
-        let pet = character == .dog ? "Boxer" : character.displayName
-        return costumes.first {
-            $0.pet == pet && $0.tier == tier && $0.christmas == (christmas && tier >= 3)
-        }?.files[clip]
+}
+
+struct SpriteRequest: Hashable {
+    let character: NotchCharacter
+    let outfit: Outfit
+    let action: String
+    var thumbnail = false
+
+    var key: String {
+        let items = WardrobeItem.Slot.allCases.compactMap { outfit[$0]?.rawValue }
+        return ([character.rawValue, action, thumbnail ? "still" : "loop"] + items).joined(separator: "/")
     }
 }
 
@@ -62,10 +61,10 @@ actor SpriteCache {
 
     init() {
         cache.totalCostLimit = 24 * 1024 * 1024
-        cache.countLimit = 6
+        cache.countLimit = 32
     }
 
-    func sheet(_ file: String) -> CGImage? {
+    private func layer(_ file: String) -> CGImage? {
         if let image = cache.object(forKey: file as NSString) { return image }
         let url = SpriteManifest.directory.appendingPathComponent(file)
         let options = [kCGImageSourceShouldCacheImmediately: true] as CFDictionary
@@ -73,6 +72,63 @@ actor SpriteCache {
               let image = CGImageSourceCreateImageAtIndex(source, 0, options) else { return nil }
         cache.setObject(image, forKey: file as NSString, cost: image.bytesPerRow * image.height)
         return image
+    }
+
+    func sheet(_ request: SpriteRequest) -> CGImage? {
+        let key = request.key as NSString
+        if let image = cache.object(forKey: key) { return image }
+        let pet = request.character == .dog ? "Boxer" : request.character.displayName
+        let outfit = request.outfit
+        guard let manifest = SpriteManifest.shared, let clip = manifest.clips[request.action],
+              let files = manifest.layers["\(pet)/\(request.action)"],
+              let skin = outfit[.skins]?.rawValue else { return nil }
+        let width = clip.width * manifest.columns
+        let height = clip.height * ((clip.frames + manifest.columns - 1) / manifest.columns)
+        guard let context = CGContext(data: nil, width: request.thumbnail ? clip.width : width,
+                                      height: request.thumbnail ? clip.height : height, bitsPerComponent: 8,
+                                      bytesPerRow: 0, space: CGColorSpace(name: CGColorSpace.sRGB)!,
+                                      bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return nil }
+        let rect = CGRect(x: 0, y: context.height - height, width: width, height: height)
+        let glow = outfit[.glows]?.glowColor
+        var parts = [String]()
+        if glow != nil { parts.append("ground/") }
+        parts.append("body/\(skin)")
+        if glow != nil { parts += ["collar/", "tag/"] }
+        parts.append("head/\(skin)")
+        if let glasses = outfit[.glasses] { parts.append("glasses/\(glasses.rawValue)") }
+        if let hat = outfit[.hats] { parts.append("hat/\(hat.rawValue.lowercased())") }
+        parts.append("front/\(skin)")
+        for part in parts {
+            guard let file = files[part] else { continue }
+            guard !Task.isCancelled, let layer = layer(file) else { return nil }
+            if let glow, part == "ground/" || part == "collar/" {
+                context.saveGState()
+                context.clip(to: rect, mask: layer)
+                context.setFillColor(glow)
+                context.fill(rect)
+                context.restoreGState()
+            } else {
+                context.draw(layer, in: rect)
+            }
+        }
+        guard let image = context.makeImage() else { return nil }
+        cache.setObject(image, forKey: key, cost: image.bytesPerRow * image.height)
+        return image
+    }
+}
+
+private extension WardrobeItem {
+    var glowColor: CGColor {
+        let rgb: Int = switch self {
+        case .mint: 0x00ff9d
+        case .rose: 0xff308c
+        case .amber: 0xffac00
+        case .violet: 0x9345ff
+        case .ruby: 0xff2035
+        default: 0x00e5ff
+        }
+        return CGColor(red: CGFloat(rgb >> 16) / 255, green: CGFloat(rgb >> 8 & 255) / 255,
+                       blue: CGFloat(rgb & 255) / 255, alpha: 1)
     }
 }
 
@@ -108,21 +164,20 @@ private struct MiniLoop: NSViewRepresentable {
 
 struct Companion: View {
     let character: NotchCharacter
-    let tier: Int
+    let outfit: Outfit
     let action: String
     let start: TimeInterval
     var petting = false
     var exiting = false
     var miniSize: CGSize?
-    @AppStorage("christmas") private var christmas = false
     @Environment(\.displayScale) private var displayScale
     @Environment(\.accessibilityReduceMotion) private var still
     @State private var sheet: CGImage?
 
     var body: some View {
-        if let manifest = SpriteManifest.shared, let clip = manifest.clips[action],
-           let file = manifest.file(character, tier: tier, christmas: christmas,
-                                    clip: petting ? manifest.clips.first { $0.value.base == action }?.key ?? action : action) {
+        if let manifest = SpriteManifest.shared, let clip = manifest.clips[action] {
+            let request = SpriteRequest(character: character, outfit: outfit,
+                action: petting ? manifest.clips.first { $0.value.base == action }?.key ?? action : action)
             let scale = miniSize.map { CGFloat(clip.height) / $0.height } ?? CGFloat(manifest.scale)
             Group {
                 if miniSize != nil, clip.loop, !still {
@@ -137,8 +192,12 @@ struct Companion: View {
                 }
             }
             .frame(width: miniSize?.width ?? CGFloat(clip.width) / scale, height: CGFloat(clip.height) / scale)
-            .task(id: file) {
-                let image = await SpriteCache.shared.sheet(file)
+            .task(id: request) {
+                if sheet?.width != clip.width * manifest.columns ||
+                   sheet?.height != clip.height * ((clip.frames + manifest.columns - 1) / manifest.columns) {
+                    sheet = nil
+                }
+                let image = await SpriteCache.shared.sheet(request)
                 if !Task.isCancelled { sheet = image }
             }
             .accessibilityHidden(true)
@@ -203,7 +262,7 @@ struct MiniCompanion: View {
         let alert = playback.flatMap { $0.side ? $0 : nil }
         let action = "Mini \(alert?.action ?? model.companionAction)"
         let frame = geometry.miniFrame(scale: displayScale)
-        Companion(character: character, tier: model.displayedCoolnessTier.rawValue,
+        Companion(character: character, outfit: model.displayedProgression.outfit(for: character),
                   action: action, start: alert?.start ?? start, miniSize: frame.size)
             .id(action)
             .offset(x: frame.minX, y: frame.minY)
@@ -232,7 +291,7 @@ struct PanelCompanion: View {
 
     var body: some View {
         Button(action: stroke) {
-            Companion(character: character, tier: model.displayedCoolnessTier.rawValue,
+            Companion(character: character, outfit: model.displayedProgression.outfit(for: character),
                       action: action, start: levelStart ?? start, petting: petting)
                 .frame(width: 56, height: 60, alignment: .bottom)
                 .contentShape(Rectangle())
@@ -245,8 +304,9 @@ struct PanelCompanion: View {
             do { try await Task.sleep(for: .seconds(remaining)) } catch { return }
             petting = reaction.active(at: ProcessInfo.processInfo.systemUptime)
         }
-        .onChange(of: model.coolnessTier) { old, new in
-            levelStart = new > old && !model.isPreviewing && !still ? ProcessInfo.processInfo.systemUptime : nil
+        .onChange(of: model.rewardLevel) { _, level in
+            levelStart = level != nil && model.presentedAlert?.completion != false && !still
+                ? ProcessInfo.processInfo.systemUptime : nil
         }
         .task(id: levelStart) {
             guard levelStart != nil else { return }

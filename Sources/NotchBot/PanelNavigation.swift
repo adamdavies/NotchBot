@@ -3,6 +3,7 @@ import Combine
 enum ActivityPage: Equatable, Sendable {
     case queue
     case today
+    case wardrobe
 }
 
 /// Owned by each `DisplayPanelController` rather than by `ActivityModel`, so a user reading Today on

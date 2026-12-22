@@ -2,22 +2,6 @@ import Foundation
 import Testing
 @testable import NotchBotCore
 
-@Test func coolnessTiersUseDailyRunThresholds() {
-    #expect(CoolnessTier(completionCount: 0) == .base)
-    #expect(CoolnessTier(completionCount: 24) == .base)
-    #expect(CoolnessTier(completionCount: 25) == .glow)
-    #expect(CoolnessTier(completionCount: 49) == .glow)
-    #expect(CoolnessTier(completionCount: 50) == .shades)
-    #expect(CoolnessTier(completionCount: 99) == .shades)
-    #expect(CoolnessTier(completionCount: 100) == .crown)
-    #expect(CoolnessTier(completionCount: 149) == .crown)
-    #expect(CoolnessTier(completionCount: 150) == .cap)
-    #expect(CoolnessTier(completionCount: 1_000) == .cap)
-    #expect(CoolnessTier.cap.displayName == "Cap")
-    #expect(CoolnessTier.cap.threshold == 150)
-    #expect(CoolnessTier.allCases == [.base, .glow, .shades, .crown, .cap])
-}
-
 @Test func dailyCoolnessCountsEachTopLevelWorkCycleOnce() {
     var tracker = DailyCoolnessTracker()
     let completion = AgentEvent(

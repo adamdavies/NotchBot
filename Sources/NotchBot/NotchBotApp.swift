@@ -65,7 +65,6 @@ private struct NotchBotMenu: View {
     @ObservedObject var displaySelection: DisplaySelectionModel
     @ObservedObject var integrations: IntegrationInstaller
     let openPanel: () -> Void
-    @AppStorage("christmas") private var christmas = false
 
     var body: some View {
         Text(statusText)
@@ -84,7 +83,6 @@ private struct NotchBotMenu: View {
                 }
             }.pickerStyle(.inline)
             Toggle("Always Visible", isOn: $appearance.alwaysVisible)
-            Toggle("Christmas Hats (Levels 3–4)", isOn: $christmas)
             Divider()
             Menu("Notch Aura", systemImage: "sun.max") {
                 Toggle("Enabled", isOn: $appearance.auraEnabled)
@@ -105,6 +103,11 @@ private struct NotchBotMenu: View {
                 }.pickerStyle(.inline).labelsHidden()
             }
         }
+        Menu("Progress", systemImage: "bolt") {
+            Button("Export Progress…") { transferProgress(importing: false) }
+                .disabled(model.profileUnavailable)
+            Button("Import Progress…") { transferProgress(importing: true) }
+        }.disabled(model.isPreviewing)
         Menu("Display", systemImage: "display") {
             Picker("Display", selection: $displaySelection.selection) {
                 Text("Automatic").tag(DisplaySelection.automatic)
@@ -183,22 +186,48 @@ private struct NotchBotMenu: View {
                     model.setPreviewState(.attention)
                 }
             }
-            Menu("Level") {
-                debugOption("Live", selected: model.previewCoolnessTier == nil) {
-                    model.setPreviewCoolnessTier(nil)
-                }
-                ForEach(CoolnessTier.allCases) { tier in
-                    debugOption("Level \(tier.rawValue)", selected: model.previewCoolnessTier == tier) {
-                        model.setPreviewCoolnessTier(tier)
-                    }
-                }
-            }
+            Button("Preview Level Up & Wardrobe (+1 Token)") { model.previewLevelUp() }
+            Button("Preview Full Budget (+200 Tokens)") { model.previewLevelUp(levels: 200) }
             debugOption("Sample History", selected: model.previewHistory != nil) {
                 model.setSampleHistoryPreview(model.previewHistory == nil)
             }
             if model.isPreviewing {
                 Divider()
                 Button("Stop Debug Preview") { model.cancelPreview() }
+            }
+        }
+    }
+
+    private func transferProgress(importing: Bool) {
+        Task { @MainActor in
+            NSApp.activate(ignoringOtherApps: true)
+            do {
+                if importing {
+                    let panel = NSOpenPanel()
+                    panel.allowedContentTypes = [.json]
+                    guard panel.runModal() == .OK, let url = panel.url else { return }
+                    guard try url.resourceValues(forKeys: [.isRegularFileKey]).isRegularFile == true else {
+                        throw CocoaError(.fileReadCorruptFile)
+                    }
+                    let file = try FileHandle(forReadingFrom: url)
+                    defer { try? file.close() }
+                    let data = try file.read(upToCount: Progression.maximumBytes + 1) ?? Data()
+                    let profile = try Progression.restore(data)
+                    let alert = NSAlert()
+                    alert.messageText = "Replace your progress and wardrobe?"
+                    alert.informativeText = "Restore Level \(profile.level) with \(profile.balance) tokens. This replaces all current purchases and outfits. Daily history is unaffected."
+                    alert.addButton(withTitle: "Replace")
+                    alert.addButton(withTitle: "Cancel")
+                    if alert.runModal() == .alertFirstButtonReturn { model.restoreProgress(profile) }
+                } else {
+                    let panel = NSSavePanel()
+                    panel.allowedContentTypes = [.json]
+                    panel.nameFieldStringValue = "NotchBot Progress.json"
+                    guard panel.runModal() == .OK, let url = panel.url else { return }
+                    try JSONEncoder().encode(model.progression).write(to: url, options: .atomic)
+                }
+            } catch {
+                NSAlert(error: error).runModal()
             }
         }
     }
@@ -244,7 +273,7 @@ private struct NotchBotMenu: View {
     private var statusText: String {
         if model.isPreviewing {
             let state = model.previewSleeping ? "Sleeping" : model.previewState.map(stateName) ?? "Live State"
-            let tier = model.previewCoolnessTier.map { "Level \($0.rawValue)" } ?? "Live Level"
+            let tier = model.previewProgression.map { "Level \($0.level)" } ?? "Live Level"
             return "Debug: \(state) · \(tier)"
         }
         return switch model.robotState {
