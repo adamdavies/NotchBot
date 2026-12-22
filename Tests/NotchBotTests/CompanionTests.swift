@@ -1,4 +1,4 @@
-import Foundation
+import AppKit
 import NotchBotCore
 import Testing
 @testable import NotchBot
@@ -37,13 +37,48 @@ import Testing
         #expect(mini.loop && mini.width < panel.width && mini.height < panel.height)
         #expect(Double(mini.frames) / fps == Double(panel.frames) / manifest.fps)
     }
-    for action in ["Wave", "Success"] {
-        let mini = try #require(manifest.clips["Mini \(action)"])
-        #expect(mini.edge == nil)
-        #expect(mini.frames == manifest.clips[action]?.frames)
-    }
+    let success = try #require(manifest.clips["Mini Success"])
+    #expect(success.edge == nil)
+    #expect(success.frames == manifest.clips["Success"]?.frames)
     let missing = await SpriteCache.shared.sheet("missing.webp")
     #expect(missing == nil)
+}
+
+@Test @MainActor func miniatureLoopsMatchAtlasAcrossRowBoundaries() async throws {
+    let manifest = try #require(SpriteManifest.shared)
+    for (name, clip) in manifest.clips where name.hasPrefix("Mini ") && clip.loop {
+        for character in NotchCharacter.allCases {
+            let file = try #require(manifest.file(character, tier: 0, christmas: false, clip: name))
+            let image = await SpriteCache.shared.sheet(file)
+            let sheet = try #require(image)
+            try checkLayerFrames(sheet, clip: clip, columns: manifest.columns, file: file)
+        }
+    }
+}
+
+@MainActor private func checkLayerFrames(_ sheet: CGImage, clip: SpriteManifest.Clip,
+                                        columns: Int, file: String) throws {
+    let layer = CALayer()
+    layer.bounds = CGRect(x: 0, y: 0, width: clip.width, height: clip.height)
+    layer.contents = sheet
+    func bitmap() throws -> CGContext {
+        try #require(CGContext(data: nil, width: clip.width, height: clip.height, bitsPerComponent: 8,
+                               bytesPerRow: clip.width * 4, space: CGColorSpaceCreateDeviceRGB(),
+                               bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
+    }
+    let actual = try bitmap()
+    let expected = try bitmap()
+    for index in [0, columns - 1, columns, clip.frames - 1] {
+        actual.clear(layer.bounds)
+        expected.clear(layer.bounds)
+        layer.contentsRect = clip.contentsRect(index: index, columns: columns, sheet: sheet)
+        layer.render(in: actual)
+        let cell = clip.rect(index: index, columns: columns)
+        expected.draw(try #require(sheet.cropping(to: cell)), in: layer.bounds)
+        let pixels = try #require(actual.data)
+        let reference = try #require(expected.data)
+        try #require(memcmp(pixels, reference, actual.bytesPerRow * actual.height) == 0, "\(file) frame \(index)")
+    }
 }
 
 @Test @MainActor func alwaysVisibleIsOptInAndPersists() throws {
@@ -65,9 +100,24 @@ import Testing
     #expect(hover.index(tick: 74) == 10)
     #expect(hover.index(tick: 0, exiting: true) == 74)
     #expect(hover.index(tick: 7, exiting: true) == 80)
-    #expect(manifest.clips["Wave"]?.index(tick: 61) == 60)
+    #expect(manifest.clips["Success"]?.index(tick: 61) == 60)
     #expect(manifest.clips["Hold"]?.index(tick: 64) == 0)
     #expect(manifest.clips["Level up"]?.offsetY == -16)
+}
+
+@Test func attentionLoopsStayVisiblePastAllFiniteTimeouts() throws {
+    let manifest = try #require(SpriteManifest.shared)
+    let wave = try #require(manifest.clips["Wave"])
+    let mini = try #require(manifest.clips["Mini Wave"])
+    #expect(wave.index(tick: 0) == 0)
+    #expect(wave.index(tick: 44) == 9)
+    #expect(mini.loop && mini.fps == 60 && mini.frames == 192)
+    for seconds in [10, 20, 30, 300] {
+        let tick = Int(manifest.fps) * seconds
+        #expect((9..<44).contains(wave.index(tick: tick)))
+        #expect(wave.index(tick: tick) != wave.index(tick: tick + 1))
+        #expect(mini.index(tick: seconds * 60) != mini.index(tick: seconds * 60 + 1))
+    }
 }
 
 @Test func repeatedPettingExtendsTheReleaseWithoutRestartingPlayback() {

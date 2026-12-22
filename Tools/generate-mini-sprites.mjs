@@ -44,7 +44,8 @@ try {
   await page.goto(server.resolvedUrls.local[0])
   for (const action of ['Wave', 'Success', 'Idle', 'Working', 'Sleeping']) {
     const name = `Mini ${action}`
-    const { frames, loop } = manifest.clips[action]
+    // The upright wave needs the full motion cycle, not the side peek's entrance and exit.
+    const { frames, loop } = manifest.clips[action === 'Wave' ? 'Idle' : action]
     const clip = loop
       ? { width: 56, height: 60, frames: frames * 60 / manifest.fps, fps: 60, loop, surface: 'mini' }
       : { width: 64, height: 68, frames, loop, surface: 'mini' }

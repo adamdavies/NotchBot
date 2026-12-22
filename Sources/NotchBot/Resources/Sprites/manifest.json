@@ -69,6 +69,8 @@
       "height": 84,
       "frames": 61,
       "loop": false,
+      "loopStart": 9,
+      "loopEndExclusive": 44,
       "surface": "right",
       "edge": 29
     },
@@ -99,10 +101,11 @@
       "loopEndExclusive": 74
     },
     "Mini Wave": {
-      "width": 64,
-      "height": 68,
-      "frames": 61,
-      "loop": false,
+      "width": 56,
+      "height": 60,
+      "frames": 192,
+      "fps": 60,
+      "loop": true,
       "surface": "mini"
     },
     "Mini Success": {
