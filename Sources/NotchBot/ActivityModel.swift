@@ -51,7 +51,13 @@ final class ActivityModel: ObservableObject {
     @Published private(set) var activeAgentCount = 0
     @Published private(set) var waitingAgentCount = 0
     @Published private(set) var previewState: RobotState?
-    @Published private(set) var previewCoolnessTier: CoolnessTier?
+    @Published private(set) var progression = Progression()
+    @Published private(set) var previewProgression: Progression?
+    @Published private(set) var profileUnavailable = false
+    @Published private(set) var welcome = false
+    @Published private(set) var rewardLevel: Int?
+    private var rewardTask: Task<Void, Never>?
+    var displayedProgression: Progression { previewProgression ?? progression }
     @Published private(set) var dailyCompletionCount: Int
     @Published private(set) var completionHistory: CompletionHistory
     /// Debug-only sample data shown in place of the live history and Today rows. Never persisted.
@@ -120,6 +126,8 @@ final class ActivityModel: ObservableObject {
             loadFailure = error.localizedDescription
         }
         coolnessDay = initialDay
+        let upgrading = defaults.object(forKey: CompletionHistoryPreference.key) != nil ||
+            defaults.object(forKey: DailyCoolnessPreference.dayKey) != nil
         let savedCount = DailyCoolnessPreference.load(from: defaults, now: initialNow, calendar: calendar)
         dailyCompletionCount = savedCount
         coolnessTracker = DailyCoolnessTracker(completionCount: savedCount)
@@ -159,46 +167,64 @@ final class ActivityModel: ObservableObject {
         }
         installCostTrackingObserver()
         installIntegrationRemovalObserver()
+        if defaults.object(forKey: Progression.key) != nil {
+            if let data = defaults.data(forKey: Progression.key), let saved = try? Progression.restore(data) {
+                progression = saved
+                welcome = defaults.bool(forKey: "wardrobeWelcome")
+            } else {
+                profileUnavailable = true
+            }
+        } else {
+            progression = Progression(upgrading: upgrading)
+            welcome = upgrading
+            defaults.set(upgrading, forKey: "wardrobeWelcome")
+            saveProgress()
+        }
     }
 
     var displayedRobotState: RobotState {
         previewState ?? robotState
     }
 
-    var coolnessTier: CoolnessTier {
-        CoolnessTier(completionCount: dailyCompletionCount)
-    }
-
-    var displayedCoolnessTier: CoolnessTier {
-        previewCoolnessTier ?? coolnessTier
-    }
-
     var isPreviewing: Bool {
-        previewState != nil || previewCoolnessTier != nil || previewHistory != nil
+        previewState != nil || previewProgression != nil || previewHistory != nil
     }
 
-    var coolnessStatusText: String {
-        let tier = coolnessTier
-        guard let nextTier = CoolnessTier.allCases.first(where: { $0.threshold > dailyCompletionCount }) else {
-            return "\(dailyCompletionCount) completed runs · \(tier.displayName)"
-        }
-        return "\(dailyCompletionCount) completed runs · \(tier.displayName) · \(nextTier.threshold - dailyCompletionCount) to \(nextTier.displayName)"
+    func dismissWelcome() {
+        welcome = false
+        defaults.removeObject(forKey: "wardrobeWelcome")
     }
 
-    var queueCoolnessProgress: Double {
-        guard let nextTier = CoolnessTier.allCases.first(where: { $0.threshold > dailyCompletionCount }) else {
-            return 1
-        }
-        let completedInTier = dailyCompletionCount - coolnessTier.threshold
-        let runsInTier = nextTier.threshold - coolnessTier.threshold
-        return Double(completedInTier) / Double(runsInTier)
+    private func saveProgress() {
+        guard !profileUnavailable, let data = try? JSONEncoder().encode(progression) else { return }
+        defaults.set(data, forKey: Progression.key)
     }
 
-    var queueCoolnessProgressText: String {
-        guard CoolnessTier.allCases.contains(where: { $0.threshold > dailyCompletionCount }) else {
-            return "Max level"
+    func restoreProgress(_ profile: Progression) {
+        progression = profile
+        profileUnavailable = false
+        dismissWelcome()
+        saveProgress()
+    }
+
+    func choose(_ item: WardrobeItem, for character: NotchCharacter, removing: Bool) {
+        if isPreviewing {
+            var preview = displayedProgression
+            preview.choose(item, for: character, removing: removing)
+            previewProgression = preview
+        } else if !profileUnavailable {
+            progression.choose(item, for: character, removing: removing)
+            saveProgress()
         }
-        return "\(Int((queueCoolnessProgress * 100).rounded()))%"
+    }
+
+    private func celebrate(_ level: Int) {
+        rewardTask?.cancel()
+        rewardLevel = level
+        rewardTask = Task { [weak self] in
+            do { try await Task.sleep(for: .seconds(2.8)) } catch { return }
+            self?.rewardLevel = nil
+        }
     }
 
     var dailyCostDisplayText: String {
@@ -269,6 +295,11 @@ final class ActivityModel: ObservableObject {
         let isTopLevel = reducer.activity(source: event.source, sessionID: event.sessionID)
             .map { !$0.isSubagent } ?? (event.parentSessionID == nil)
         if coolnessTracker.apply(event, isTopLevel: isTopLevel) {
+            if !profileUnavailable {
+                progression.complete()
+                saveProgress()
+                if progression.progress == 0 && !isPreviewing { celebrate(progression.level) }
+            }
             dailyCompletionCount = coolnessTracker.completionCount
             DailyCoolnessPreference.save(
                 completionCount: dailyCompletionCount,
@@ -337,13 +368,18 @@ final class ActivityModel: ObservableObject {
         previewState = state
     }
 
-    func setPreviewCoolnessTier(_ tier: CoolnessTier?) {
-        previewCoolnessTier = tier
+    func previewLevelUp(levels: Int = 1) {
+        var profile = displayedProgression
+        for _ in 0..<(levels * 10) { profile.complete() }
+        previewProgression = profile
+        if levels == 1 { celebrate(profile.level) }
     }
 
     func cancelPreview() {
         setPreviewState(nil)
-        previewCoolnessTier = nil
+        previewProgression = nil
+        rewardLevel = nil
+        rewardTask?.cancel()
         setSampleHistoryPreview(false)
     }
 
@@ -743,6 +779,7 @@ final class ActivityModel: ObservableObject {
     }
 
     func shutdown() {
+        rewardTask?.cancel()
         maintenanceTask?.cancel()
         maintenanceTask = nil
         dailyResetTask?.cancel()

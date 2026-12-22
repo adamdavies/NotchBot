@@ -17,32 +17,89 @@ struct ActivityPanel: View {
     private let shape = RoundedRectangle(cornerRadius: 29, style: .continuous)
 
     var body: some View {
+        let profile = model.displayedProgression
+        let shopping = navigation.page == .wardrobe
+        VStack(spacing: 0) {
+            if !shopping {
+                header(profile)
+            }
+            ScrollView {
+                VStack(spacing: 0) {
+                    if shopping {
+                        WardrobeView(model: model, character: appearance.character, back: navigation.reset)
+                            .id(appearance.character)
+                    } else if navigation.page == .today {
+                        TodayView(groups: model.displayedSessionsToday, history: model.displayedCompletionHistory)
+                    } else {
+                        AgentQueueView(model: model)
+                    }
+                }
+                .frame(maxWidth: .infinity)
+                .padding(.bottom, 14)
+                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { contentHeight = ceil($0) }
+            }
+            .id(navigation.page)
+            .frame(height: min(contentHeight, max(1, maximumHeight - (shopping ? 0 : 133))))
+            .scrollBounceBehavior(.basedOnSize)
+        }
+        .fixedSize(horizontal: false, vertical: true)
+        .onGeometryChange(for: CGFloat.self) { ceil($0.size.height) } action: { resize($0) }
+        .background { surface }
+        .onChange(of: model.presentedAlert) { _, alert in
+            if shopping && alert?.completion == false { navigation.reset() }
+        }
+        .clipShape(shape)
+        .overlay { if contrast == .increased { shape.strokeBorder(.primary) } }
+    }
+
+    private func header(_ profile: Progression) -> some View {
         VStack(spacing: 0) {
             HStack(spacing: 14) {
                 PanelCompanion(model: model, character: appearance.character)
                 VStack(spacing: 8) {
                     HStack {
                         Label {
-                            Text("Level \(model.displayedCoolnessTier.rawValue)")
+                            Text("Level \(profile.level)")
                         } icon: {
                             Image(systemName: "bolt.fill").foregroundStyle(.mint)
                         }.font(.headline)
                         Spacer()
-                        Text(progressText).font(.callout).monospacedDigit()
+                        Text("\(profile.progress) / 10 tasks").font(.callout).monospacedDigit()
                     }
                     GeometryReader { proxy in
                         Capsule().fill(.quaternary)
                             .overlay(alignment: .leading) {
-                                Capsule().fill(.mint).frame(width: proxy.size.width * progress)
+                                Capsule().fill(.mint).frame(width: proxy.size.width * CGFloat(profile.progress) / 10)
                             }
                     }
                     .frame(height: 4)
                     .accessibilityLabel("Level progress")
-                    .accessibilityValue(model.previewCoolnessTier == nil ? model.queueCoolnessProgressText : progressText)
+                    .accessibilityValue("\(profile.progress) of 10 tasks")
+                    if model.profileUnavailable {
+                        Text("Progress unavailable · Import a backup").font(.caption)
+                    } else {
+                        Button {
+                            if !model.isPreviewing { model.dismissWelcome() }
+                            navigation.select(.wardrobe)
+                        } label: {
+                            HStack {
+                                Image(systemName: "circle.hexagongrid.fill").foregroundStyle(.yellow)
+                                if model.welcome && !model.isPreviewing {
+                                    Text("Welcome! 10 free tokens · Explore Wardrobe")
+                                } else if model.rewardLevel != nil && model.presentedAlert?.completion != false {
+                                    Text("Level up! +1 token · Wardrobe")
+                                } else {
+                                    Text("\(profile.balance) \(profile.balance == 1 ? "token" : "tokens") · Wardrobe")
+                                }
+                                Spacer()
+                                Image(systemName: "chevron.right")
+                            }.contentShape(Rectangle())
+                        }.buttonStyle(.plain).font(.callout.weight(.medium))
+                    }
                 }
             }
             .padding(.horizontal, 22)
-            .frame(height: 80)
+            .frame(height: 92)
             Divider()
             HStack {
                 if navigation.page == .today {
@@ -80,27 +137,7 @@ struct ActivityPanel: View {
             .controlSize(.small)
             .padding(.horizontal, 20)
             .frame(height: 40)
-            ScrollView {
-                VStack(spacing: 0) {
-                    if navigation.page == .today {
-                        TodayView(groups: model.displayedSessionsToday, history: model.displayedCompletionHistory)
-                    } else {
-                        AgentQueueView(model: model)
-                    }
-                }
-                .frame(maxWidth: .infinity)
-                .padding(.bottom, 14)
-                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { contentHeight = ceil($0) }
-            }
-            .id(navigation.page)
-            .frame(height: min(contentHeight, max(1, maximumHeight - 121)))
-            .scrollBounceBehavior(.basedOnSize)
         }
-        .fixedSize(horizontal: false, vertical: true)
-        .onGeometryChange(for: CGFloat.self) { ceil($0.size.height) } action: { resize($0) }
-        .background { surface }
-        .clipShape(shape)
-        .overlay { if contrast == .increased { shape.strokeBorder(.primary) } }
     }
 
     @ViewBuilder private var surface: some View {
@@ -122,20 +159,6 @@ struct ActivityPanel: View {
 
     private var fallback: some View {
         WindowMaterial().clipShape(shape).overlay(shape.strokeBorder(.quaternary))
-    }
-
-    private var progress: Double {
-        guard let tier = model.previewCoolnessTier else { return model.queueCoolnessProgress }
-        return tier == .cap ? 1 : 0
-    }
-
-    private var progressText: String {
-        let tier = model.displayedCoolnessTier
-        let count = model.previewCoolnessTier?.threshold ?? model.dailyCompletionCount
-        if let next = CoolnessTier(rawValue: tier.rawValue + 1) {
-            return "\(count) / \(next.threshold) tasks today"
-        }
-        return "\(count) today · Max level"
     }
 
     private var costColor: Color {

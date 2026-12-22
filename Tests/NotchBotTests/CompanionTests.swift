@@ -7,28 +7,34 @@ import Testing
     let manifest = try #require(SpriteManifest.shared)
     #expect(manifest.scale == 2)
     #expect(manifest.fps == 20)
-    var files = Set<String>()
+    let files = Set(manifest.layers.values.flatMap(\.values))
+    let bundled = try FileManager.default.contentsOfDirectory(atPath: SpriteManifest.directory.appendingPathComponent("layers").path)
+    #expect(files == Set(bundled.map { "layers/\($0)" }))
     for character in NotchCharacter.allCases {
-        for tier in 0...4 {
-            for christmas in [false, true] {
-                for (name, clip) in manifest.clips {
-                    let file = try #require(manifest.file(character, tier: tier, christmas: christmas, clip: name))
-                    #expect(file.contains("-christmas") == (christmas && tier >= 3))
-                    guard files.insert(file).inserted else { continue }
-                    let sheet = await SpriteCache.shared.sheet(file)
-                    let image = try #require(sheet, "\(file)")
-                    let last = clip.rect(index: clip.frames - 1, columns: manifest.columns)
+        let pet = character == .dog ? "Boxer" : character.displayName
+        for (name, clip) in manifest.clips {
+            let layers = try #require(manifest.layers["\(pet)/\(name)"])
+            for item in WardrobeItem.allCases {
+                switch item.slot {
+                case .hats: #expect(layers["hat/\(item.rawValue.lowercased())"] != nil)
+                case .glasses where !name.contains("Sleeping"): #expect(layers["glasses/\(item.rawValue)"] != nil)
+                case .skins where item.character == character:
+                    #expect(layers["head/\(item.rawValue)"] != nil)
+                    let outfit = Outfit().trying(item).trying(.ruby).trying(.santa).trying(.visor)
+                    let request = SpriteRequest(character: character, outfit: outfit, action: name)
+                    let sheet = await SpriteCache.shared.sheet(request)
+                    let image = try #require(sheet, "\(request.key)")
                     #expect(image.width == clip.width * manifest.columns)
-                    #expect(image.height == Int(last.maxY))
-                    if let base = clip.base {
-                        #expect(manifest.clips[base]?.frames == clip.frames)
-                        #expect(manifest.clips[base]?.offsetY == clip.offsetY)
-                    }
+                    #expect(image.height == Int(clip.rect(index: clip.frames - 1, columns: manifest.columns).maxY))
+                default: break
                 }
+            }
+            if let base = clip.base {
+                #expect(manifest.clips[base]?.frames == clip.frames)
+                #expect(manifest.clips[base]?.offsetY == clip.offsetY)
             }
         }
     }
-    #expect(files.count == 357)
     for action in ["Idle", "Working", "Sleeping"] {
         let panel = try #require(manifest.clips[action])
         let mini = try #require(manifest.clips["Mini \(action)"])
@@ -40,18 +46,39 @@ import Testing
     let success = try #require(manifest.clips["Mini Success"])
     #expect(success.edge == nil)
     #expect(success.frames == manifest.clips["Success"]?.frames)
-    let missing = await SpriteCache.shared.sheet("missing.webp")
+    let missing = await SpriteCache.shared.sheet(SpriteRequest(character: .cat, outfit: Outfit(), action: "missing"))
     #expect(missing == nil)
+}
+
+@Test func wardrobePreviewMatchesEquippedFirstFrameAndTint() async throws {
+    let manifest = try #require(SpriteManifest.shared)
+    let clip = try #require(manifest.clips["Idle"])
+    let cell = clip.rect(index: 0, columns: manifest.columns)
+    let outfit = Outfit().trying(.siamese).trying(.starlight).trying(.visor)
+    func pixels(_ glow: WardrobeItem, thumbnail: Bool) async throws -> Data {
+        let request = SpriteRequest(character: .cat, outfit: outfit.trying(glow), action: "Idle", thumbnail: thumbnail)
+        let result = await SpriteCache.shared.sheet(request)
+        let sheet = try #require(result)
+        if thumbnail { #expect(sheet.width == clip.width && sheet.height == clip.height) }
+        let bitmap = try #require(CGContext(data: nil, width: clip.width, height: clip.height,
+            bitsPerComponent: 8, bytesPerRow: clip.width * 4, space: CGColorSpaceCreateDeviceRGB(),
+            bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
+        bitmap.draw(try #require(sheet.cropping(to: cell)), in: cell)
+        return Data(bytes: try #require(bitmap.data), count: bitmap.bytesPerRow * bitmap.height)
+    }
+    let mint = try await pixels(.mint, thumbnail: true)
+    #expect(try await pixels(.mint, thumbnail: false) == mint)
+    #expect(try await pixels(.ruby, thumbnail: true) != mint)
 }
 
 @Test @MainActor func miniatureLoopsMatchAtlasAcrossRowBoundaries() async throws {
     let manifest = try #require(SpriteManifest.shared)
     for (name, clip) in manifest.clips where name.hasPrefix("Mini ") && clip.loop {
         for character in NotchCharacter.allCases {
-            let file = try #require(manifest.file(character, tier: 0, christmas: false, clip: name))
-            let image = await SpriteCache.shared.sheet(file)
+            let request = SpriteRequest(character: character, outfit: Progression().outfit(for: character), action: name)
+            let image = await SpriteCache.shared.sheet(request)
             let sheet = try #require(image)
-            try checkLayerFrames(sheet, clip: clip, columns: manifest.columns, file: file)
+            try checkLayerFrames(sheet, clip: clip, columns: manifest.columns, file: request.key)
         }
     }
 }

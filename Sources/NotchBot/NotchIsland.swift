@@ -214,7 +214,7 @@ struct NotchIsland: View {
             if !appearance.alwaysVisible, let playback = state.playback, let manifest = SpriteManifest.shared,
                let clip = manifest.clips[playback.action] {
                 let edge = CGFloat(clip.edge ?? 0) / CGFloat(manifest.scale)
-                Companion(character: appearance.character, tier: model.displayedCoolnessTier.rawValue,
+                Companion(character: appearance.character, outfit: model.displayedProgression.outfit(for: appearance.character),
                           action: playback.action, start: playback.start, exiting: playback.exiting)
                     .id(playback.side)
                     .offset(x: playback.side ? geometry.width / 2 - edge + 21 : 0,
@@ -223,6 +223,14 @@ struct NotchIsland: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .accessibilityHidden(true)
+        .overlay(alignment: .bottom) {
+            if let level = model.rewardLevel, !state.expanded, model.presentedAlert?.completion != false,
+               state.playback?.action != "Hover" {
+                Label("Level \(level) · +1 token", systemImage: "bolt.fill")
+                    .font(.headline).padding(.horizontal, 14).padding(.vertical, 7)
+                    .background(.regularMaterial, in: Capsule())
+            }
+        }
         .task(id: timer) {
             if timer.preview {
                 guard timer.timeout != .never else { return }

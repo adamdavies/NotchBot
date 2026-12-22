@@ -1,49 +1,5 @@
 import Foundation
 
-public enum CoolnessTier: Int, CaseIterable, Comparable, Identifiable, Sendable {
-    case base
-    case glow
-    case shades
-    case crown
-    case cap
-
-    public var id: Int { rawValue }
-
-    public static func < (lhs: Self, rhs: Self) -> Bool {
-        lhs.rawValue < rhs.rawValue
-    }
-
-    public init(completionCount: Int) {
-        self = switch completionCount {
-        case 150...: .cap
-        case 100...: .crown
-        case 50...: .shades
-        case 25...: .glow
-        default: .base
-        }
-    }
-
-    public var displayName: String {
-        switch self {
-        case .base: "Base"
-        case .glow: "Glow"
-        case .shades: "Shades"
-        case .crown: "Crown"
-        case .cap: "Cap"
-        }
-    }
-
-    public var threshold: Int {
-        switch self {
-        case .base: 0
-        case .glow: 25
-        case .shades: 50
-        case .crown: 100
-        case .cap: 150
-        }
-    }
-}
-
 public struct DailyCoolnessTracker: Sendable {
     public static let maximumTrackedSessions = 10_000
 
@@ -57,7 +13,6 @@ public struct DailyCoolnessTracker: Sendable {
     @discardableResult
     public mutating func apply(_ event: AgentEvent, isTopLevel: Bool) -> Bool {
         guard isTopLevel else { return false }
-        // `completedCycles` is persisted, so keep the textual form rather than the struct.
         let key = SessionKey(event: event).rawValue
 
         if event.kind == .working {

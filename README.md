@@ -2,17 +2,17 @@
 
 NotchBot is a native macOS menu-bar companion for AI coding agents. The notch stays quiet when idle, glows cyan while an agent works, amber when an agent needs you and mint when a task finishes.
 
-Version 2.0.5 supports OpenCode and Claude Code on Apple Silicon Macs running macOS 14 or later.
+Version 2.1.0 supports OpenCode and Claude Code on Apple Silicon Macs running macOS 14 or later.
 
 ## Install
 
-Download `NotchBot-2.0.5.dmg` and `NotchBot-2.0.5.dmg.sha256` from [GitHub Releases](https://github.com/adamdavies/NotchBot/releases/latest). Verify the checksum, quit any running copy, open the DMG, and move NotchBot into `/Applications`, replacing the previous app.
+Download `NotchBot-2.1.0.dmg` and `NotchBot-2.1.0.dmg.sha256` from [GitHub Releases](https://github.com/adamdavies/NotchBot/releases/latest). Verify the checksum, quit any running copy, open the DMG, and move NotchBot into `/Applications`, replacing the previous app.
 
 ```sh
-shasum -a 256 -c NotchBot-2.0.5.dmg.sha256
+shasum -a 256 -c NotchBot-2.1.0.dmg.sha256
 ```
 
-The 2.0.5 DMG contains an ad-hoc signed app without Apple notarization. If macOS blocks the verified download, try opening NotchBot once, then go to **System Settings → Privacy & Security → Open Anyway** and confirm.
+The 2.1.0 DMG contains an ad-hoc signed app without Apple notarization. If macOS blocks the verified download, try opening NotchBot once, then go to **System Settings → Privacy & Security → Open Anyway** and confirm.
 
 Open the fixed robot menu-bar icon and select **Install Integrations** for a first installation. Once integrations are installed and current, that entry reads **Reinstall Integrations** and rewrites the managed files in place.
 
@@ -23,11 +23,11 @@ Integration revision 23 includes OpenCode 2 support and updated Claude Code hook
 - Notch-aware, always-on-top AppKit panel across Spaces and full-screen apps
 - Automatic, per-display, and all-display placement, including a menu-bar-height synthetic notch for clamshell mode and external displays
 - Selectable **Robot**, **Cat** and **Dog** companions. Cat selections carry over; Retro, Blob and Orb become Robot, the new default.
-- From Level 1, Cat and Dog gain a soft collar halo and matching ground glow: cyan for Cat, warm red for Dog.
-- A rounded robot menu-bar icon that stays the same for all companions. **Appearance** groups the character, hats and panel color controls. Choose **Auto** (the macOS appearance), **Light** or **Dark** for all displays.
+- **Wardrobe** in the activity header lets you try on hats, glasses, glows and character-specific colours or breeds. Buy once, then equip or remove for free. Accessories are shared; Robot, Cat and Dog each remember their own outfit. Santa is free year-round and replaces the Christmas toggle.
+- A rounded robot menu-bar icon that stays the same for all companions. **Appearance** groups the character and panel color controls. Choose **Auto** (the macOS appearance), **Light** or **Dark** for all displays.
 - **Appearance → Notch Aura** turns the glow on or off and sets its intensity to **Subtle**, **Standard** (default) or **Strong**. The glow spreads softly along the top edge of the screen on both sides of the notch. Turning it off preserves your intensity choice and keeps companion animations active.
 - **Appearance → Alert Timeout** sets how long the Needs Attention wave repeats and the alert glow lasts: **10 seconds** (default), **20 seconds**, **30 seconds**, or **Never**. With Never, the wave continues until the alert is acknowledged or resolved. Hovering or opening the notch acknowledges the current alert immediately. Working activity continues, and unanswered requests remain available in the panel.
-- Character, display, daily coolness, and opt-in estimated daily spend and cost-alert threshold persistence in `UserDefaults`; context-window usage is held in memory only and is never persisted
+- Character, display, progression, wardrobe, and opt-in estimated daily spend and cost-alert threshold persistence in `UserDefaults`; context-window usage is held in memory only and is never persisted
 - Click the calendar in the activity header to see **Today**: a working-day completion streak and a 26-week GitHub-style grid of daily top-level completions, then completed sessions for the current day, newest first, with source, timing and costs, and subagents grouped under their parent. Weekends neither extend nor break the streak, and an empty today does not break it until the day is over
 - Concurrent session tracking with attention taking priority over working activity
 - By default, hover to see the companion peek out. For Needs Attention, it stays beside the notch and waves. Done plays a single celebration. These popouts let clicks pass through to the app underneath.
@@ -38,7 +38,8 @@ Integration revision 23 includes OpenCode 2 support and updated Claude Code hook
 - Permission rows separate the requested scope from bounded native command, path, or resource context and include **Allow Once**, **Always**, and **Decline** controls; Claude's **Always** control appears only for one unambiguous native suggestion
 - Click a session row to acknowledge it and focus Terminal, iTerm2, Warp, Ghostty or Kitty without submitting a permission decision
 - A duplicate event for an acknowledged request stays quiet, while a new request restores Needs You; after a permission response is submitted, its controls disappear until the provider reports resolution
-- Daily outfits unlock at 25, 50, 100 and 150 top-level completions and reset at local midnight. **Christmas Hats** changes the two highest outfits.
+- Start at **Level 1**. Every 10 completed top-level tasks earn one level and one wardrobe token. Daily totals reset at local midnight; levels, tokens and purchases persist. Existing users get 10 welcome tokens once instead of retroactive levels. Today history and streaks are preserved. New users start with zero tokens.
+- **Progress → Export Progress…** saves a local JSON backup of progress, purchases and outfits. **Import Progress…** replaces them after confirmation, leaving Today and settings alone. Export before replacing a profile you want to keep.
 - Optional local **Usage & Cost Tracking** for OpenCode and Claude Code, with per-session estimated spend, a daily total that resets at local midnight, and per-row context-window usage
 - A thin context meter on any queue row whose provider reports usage, including OpenCode subagents: hidden below 50%, neutral to 74%, amber from 75%, and red from 90%
 - An optional daily cost alert, off by default: **Set Cost Alert…** enables one daily notification. The header spend turns amber at 80% of the threshold and red once it is crossed.
@@ -58,7 +59,7 @@ swift run NotchBot
 
 Open the menu-bar robot and select **Integrations → Install Integrations** for a first installation. Select **Update Integrations** and restart running agent sessions only when the app reports that an integration update is available. **Settings** contains launch at login, notifications, usage tracking and cost alerts.
 
-Hold **Option (⌥)** while opening the menu-bar robot to reveal **Debug**. Preview companion states and levels without running an agent. Debug previews remain active until stopped and never change persisted daily progress. **Sample History** fills the streak, history grid, Today rows and activity queue with sample data held only in memory.
+Hold **Option (⌥)** while opening the menu-bar robot to reveal **Debug**. Preview a level-up or add 200 preview tokens to try the full wardrobe. Preview purchases and outfits are discarded on **Stop Debug Preview**. Real completions still count. **Sample History** fills the streak, history grid, Today rows and activity queue with sample data held only in memory.
 
 ## Manually Test Queue States
 
@@ -159,7 +160,7 @@ done
 
 The self-contained `Sources/NotchBot/Resources/Sprites/` tree contains the native WebP sheets and manifest. Dog uses the `boxer` artwork. The build script copies the entire tree before signing. `Tools/generate-sprites.swift` only generates the retired Retro atlas.
 
-Always Visible plays dedicated 56 × 60 pixel loops, including the Needs Attention wave, at 60 fps using Core Animation, aligned to the display’s physical pixels. The open panel, notch popouts and miniature celebration blend adjacent frames from 20 fps sheets. The miniature exporter renders each frame at 4× size and downsamples it separately before lossless WebP encoding. Run `node Tools/generate-mini-sprites.mjs` from the repository root with Chrome and the sibling `../notch-demo` project’s dependencies installed.
+Always Visible plays dedicated 56 × 60 pixel loops, including the Needs Attention wave, at 60 fps using Core Animation, aligned to the display’s physical pixels. The open panel, notch popouts and miniature celebration blend adjacent frames from 20 fps sheets. The app composites selected layers into a cached sheet off the main thread. The exporter renders layers at 4× size and downsamples each frame separately before lossless WebP encoding. Run `node Tools/generate-wardrobe-sprites.mjs` from the repository root with Chrome and the sibling `../notch-demo` project’s dependencies installed.
 
 Regenerate the application icon with:
 
@@ -230,7 +231,7 @@ This figure is context used against the model's full context window, which is wh
 
 The socket is readable and writable only by the current macOS user. This protects against other local user accounts, not other processes running as the same user: a same-user process can inspect integration files or forge local events. See [SECURITY.md](SECURITY.md) for the full threat model.
 
-NotchBot 2.0.5 is not App Sandbox enabled and requests no signing entitlements.
+NotchBot 2.1.0 is not App Sandbox enabled and requests no signing entitlements.
 
 ## License
 
